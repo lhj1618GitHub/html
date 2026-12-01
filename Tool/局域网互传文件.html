@@ -2,637 +2,151 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>局域网离线互传</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>局域网互传</title>
 <style>
-  :root { --bg:#0f1115; --panel:#171a21; --border:#2a2f3a; --text:#e6e9ef; --muted:#8b93a1; --accent:#4f8cff; --ok:#2ecc71; --warn:#f39c12; --err:#e74c3c; }
-  * { box-sizing:border-box; margin:0; padding:0; }
-  body { font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); padding:20px; line-height:1.5; }
-  .wrap { max-width:860px; margin:0 auto; display:flex; flex-direction:column; gap:16px; }
-  .card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:18px; }
-  h2 { font-size:15px; font-weight:600; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
-  .dot { width:8px; height:8px; border-radius:50%; background:var(--muted); flex-shrink:0; }
-  .dot.ok { background:var(--ok); } .dot.wait { background:var(--warn); } .dot.err { background:var(--err); }
-  .row { display:flex; gap:8px; flex-wrap:wrap; }
-  button { background:var(--accent); color:#fff; border:none; border-radius:8px; padding:8px 16px; font-size:14px; cursor:pointer; transition:.15s; }
-  button:hover { opacity:.85; } button:disabled { opacity:.35; cursor:not-allowed; }
-  button.ghost { background:transparent; border:1px solid var(--border); color:var(--text); }
-  button.sm { padding:5px 10px; font-size:12px; }
-  textarea, input[type=text], select { width:100%; background:#0b0d12; border:1px solid var(--border); border-radius:8px; color:var(--text); padding:10px; font-family:ui-monospace,Menlo,monospace; font-size:12px; resize:vertical; }
-  textarea { min-height:80px; }
-  .muted { color:var(--muted); font-size:12px; }
-  .status { display:flex; align-items:center; gap:8px; font-size:13px; padding:6px 0; }
-  .progress-bar { height:6px; background:#0b0d12; border-radius:3px; overflow:hidden; margin:8px 0; }
-  .progress-fill { height:100%; background:var(--accent); width:0%; transition:width .2s; border-radius:3px; }
-  .log { max-height:160px; overflow-y:auto; font-family:ui-monospace,monospace; font-size:11px; color:var(--muted); background:#0b0d12; border-radius:8px; padding:10px; white-space:pre-wrap; word-break:break-all; }
-  .hidden { display:none !important; }
-  .pill { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; background:var(--border); color:var(--muted); }
-  .drop-zone { border:2px dashed var(--border); border-radius:10px; padding:28px 16px; text-align:center; cursor:pointer; transition:.15s; }
-  .drop-zone:hover, .drop-zone.drag { border-color:var(--accent); background:rgba(79,140,255,.05); }
-  .file-item { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border); font-size:13px; gap:12px; }
-  .file-item:last-child { border-bottom:none; }
-  .tabs { display:flex; gap:4px; margin-bottom:14px; }
-  .tab { flex:1; padding:9px; text-align:center; border-radius:8px; background:#0b0d12; border:1px solid var(--border); cursor:pointer; font-size:13px; transition:.15s; }
-  .tab.active { background:var(--accent); border-color:var(--accent); color:#fff; }
-  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-  @media (max-width:600px) { .grid2 { grid-template-columns:1fr; } }
+  :root{--bg:#0f1115;--panel:#171a21;--border:#2a2f3a;--text:#e6e9ef;--muted:#8b93a1;--accent:#4f8cff;--ok:#2ecc71;--warn:#f39c12;--err:#e74c3c;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);padding:16px;line-height:1.5;min-height:100vh}
+  .wrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px}
+  h2{font-size:14px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex-shrink:0}
+  .dot.ok{background:var(--ok)}.dot.wait{background:var(--warn)}.dot.err{background:var(--err)}
+  button{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px 16px;font-size:14px;cursor:pointer;transition:.15s}
+  button:hover{opacity:.85}button:disabled{opacity:.35;cursor:not-allowed}
+  button.ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+  button.danger{background:var(--err)}
+  input[type=text],select{width:100%;background:#0b0d12;border:1px solid var(--border);border-radius:8px;color:var(--text);padding:10px;font-size:14px}
+  .muted{color:var(--muted);font-size:12px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .hidden{display:none!important}
+  .device-item{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px;cursor:pointer;transition:.15s;position:relative;overflow:hidden}
+  .device-item:hover{border-color:var(--accent);background:rgba(79,140,255,.05)}
+  .device-item.connected{border-color:var(--ok)}
+  .device-item.connecting{border-color:var(--warn)}
+  .device-icon{width:40px;height:40px;border-radius:10px;background:#0b0d12;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+  .device-info{flex:1;min-width:0}
+  .device-name{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .device-meta{font-size:11px;color:var(--muted);margin-top:2px}
+  .device-status{font-size:11px;padding:3px 8px;border-radius:999px;background:var(--border);color:var(--muted);flex-shrink:0}
+  .device-status.online{background:rgba(46,204,113,.15);color:var(--ok)}
+  .device-status.connecting{background:rgba(243,156,18,.15);color:var(--warn)}
+  .device-status.transferring{background:rgba(79,140,255,.15);color:var(--accent)}
+  .device-progress{position:absolute;bottom:0;left:0;right:0;height:2px;background:transparent}
+  .device-progress .bar{height:100%;background:var(--accent);width:0;transition:width .2s}
+  .empty{text-align:center;padding:24px 12px;color:var(--muted);font-size:13px}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:20px;z-index:100;backdrop-filter:blur(4px)}
+  .modal-content{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:20px;max-width:420px;width:100%}
+  .modal-content h3{font-size:16px;margin-bottom:12px}
+  .modal-content p{font-size:14px;margin-bottom:16px;white-space:pre-wrap;word-break:break-word;color:var(--text);max-height:240px;overflow-y:auto}
+  .modal-actions{display:flex;gap:8px;justify-content:flex-end}
+  .log{max-height:120px;overflow-y:auto;font-family:ui-monospace,monospace;font-size:11px;color:var(--muted);background:#0b0d12;border-radius:8px;padding:10px;white-space:pre-wrap;word-break:break-all}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;z-index:200;opacity:0;transition:opacity .3s;pointer-events:none}
+  .toast.show{opacity:1}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;background:var(--border);color:var(--muted)}
+  .progress-bar{height:6px;background:#0b0d12;border-radius:3px;overflow:hidden;margin:8px 0}
+  .progress-fill{height:100%;background:var(--accent);width:0%;transition:width .2s}
 </style>
 </head>
 <body>
 <div class="wrap">
 
-  <div class="card">
-    <h2><span class="dot" id="roleDot"></span> 角色与连接</h2>
-    <div class="tabs">
-      <div class="tab active" data-role="sender" onclick="setRole('sender')">发送端</div>
-      <div class="tab" data-role="receiver" onclick="setRole('receiver')">接收端</div>
-    </div>
-    <div id="senderPanel">
-      <div class="row" style="margin-bottom:10px;">
-        <button onclick="senderCreateOffer()">1. 生成连接邀请码</button>
-        <button class="ghost" onclick="senderAcceptAnswer()" id="btnAcceptAnswer" disabled>2. 接受应答码</button>
-      </div>
-      <div class="muted" style="margin-bottom:6px;">把下面的邀请码复制给对方（接收端）</div>
-      <textarea id="offerBox" readonly placeholder="点击上方按钮生成..."></textarea>
-      <div style="margin-top:12px;">
-        <div class="muted" style="margin-bottom:6px;">粘贴对方（接收端）返回的应答码</div>
-        <textarea id="answerIn" placeholder="粘贴应答码后点击「接受应答码」"></textarea>
-      </div>
-    </div>
-    <div id="receiverPanel" class="hidden">
-      <div class="muted" style="margin-bottom:6px;">粘贴发送端发来的邀请码</div>
-      <textarea id="offerIn" placeholder="粘贴邀请码..."></textarea>
-      <div class="row" style="margin:10px 0;">
-        <button onclick="receiverAcceptOffer()">生成应答码</button>
-      </div>
-      <div class="muted" style="margin-bottom:6px;">把下面的应答码复制回发送端</div>
-      <textarea id="answerBox" readonly placeholder="点击上方按钮生成..."></textarea>
-    </div>
-    <div class="status" style="margin-top:12px;">
-      <span class="dot" id="connDot"></span> <span id="connText">未连接</span>
-    </div>
+  <!-- 未加入屏幕 -->
+  <div id="joinScreen" class="card">
+    <h2><span class="dot wait"></span> 加入局域网</h2>
+    <p class="muted" style="margin-bottom:12px;">
+      点击下方按钮加入局域网。加入后可看到在线设备列表，点击设备即可发送文件。<br>
+      未加入前不会连接服务器，也不会发出任何请求。
+    </p>
+    <label class="muted">本机名称（对方看到的名称）</label>
+    <input type="text" id="deviceName" style="margin:6px 0 12px;" maxlength="32">
+    <label class="muted">加入后超时自动退出（秒，0=不限）</label>
+    <select id="joinTimeout" style="margin:6px 0 16px;">
+      <option value="120">2 分钟</option>
+      <option value="300" selected>5 分钟</option>
+      <option value="600">10 分钟</option>
+      <option value="0">不限时</option>
+    </select>
+    <button id="btnJoin" style="width:100%;">🚀 加入局域网</button>
   </div>
 
-  <div class="card" id="transferCard">
-    <h2>文件传输</h2>
-    <div id="dropZone" class="drop-zone">
-      <div style="font-size:28px; margin-bottom:6px;">📂</div>
-      <div style="font-size:14px;">点击选择文件，或拖拽到此处</div>
-      <div class="muted" style="margin-top:4px;">支持大文件 · 不断流 · 后台可保持</div>
-    </div>
-    <input type="file" id="fileInput" multiple class="hidden">
-    <div id="fileList" style="margin-top:12px;"></div>
-    <div class="progress-bar" style="margin-top:14px;"><div class="progress-fill" id="progressFill"></div></div>
-    <div class="row" style="justify-content:space-between; align-items:center;">
-      <span class="muted" id="progressText">等待连接</span>
-      <button class="sm ghost" id="btnCancel" onclick="cancelTransfer()" disabled>取消</button>
-    </div>
-  </div>
-
-  <div class="card">
-    <h2>搜索与连接控制</h2>
-    <div class="grid2">
-      <div>
-        <label class="muted">ICE 收集时长（秒）</label>
-        <select id="iceTimeout" style="margin-top:4px;">
-          <option value="2">2 秒（快速）</option>
-          <option value="5" selected>5 秒（推荐）</option>
-          <option value="10">10 秒（完整）</option>
-          <option value="30">30 秒（耐心）</option>
-        </select>
-      </div>
-      <div>
-        <label class="muted">连接超时（秒）</label>
-        <select id="connTimeout" style="margin-top:4px;">
-          <option value="10">10 秒</option>
-          <option value="20" selected>20 秒</option>
-          <option value="45">45 秒</option>
-          <option value="0">不限时</option>
-        </select>
+  <!-- 已加入屏幕 -->
+  <div id="mainScreen" class="hidden">
+    <div class="card">
+      <h2><span class="dot ok" id="roleDot"></span> 在线设备 <span class="pill" id="myInfo"></span></h2>
+      <div id="deviceList"></div>
+      <div class="row" style="margin-top:12px;justify-content:space-between;">
+        <span class="muted" id="netStatus">已加入局域网</span>
+        <button class="ghost" id="btnLeave">离开局域网</button>
       </div>
     </div>
-    <div class="muted" style="margin-top:10px;">
-      提示：本地离线场景下无法自动扫描局域网设备，需通过上方手动交换“邀请码 / 应答码”建立点对点连接。ICE 收集时长控制的是本端搜集网络候选地址的等待时间，选短可加快流程，选长可兼容复杂网络。
+
+    <div class="card">
+      <h2>传输状态</h2>
+      <div id="transferList"><div class="empty">点击上方设备即可发送文件</div></div>
+    </div>
+
+    <div class="card">
+      <h2>日志</h2>
+      <div class="log" id="logBox"></div>
     </div>
   </div>
-
-  <div class="card">
-    <h2>日志</h2>
-    <div class="log" id="logBox"></div>
-  </div>
-
 </div>
+
+<!-- 确认弹窗 -->
+<div id="confirmModal" class="modal hidden">
+  <div class="modal-content">
+    <h3 id="confirmTitle">确认</h3>
+    <p id="confirmMessage"></p>
+    <div class="modal-actions">
+      <button class="ghost" id="confirmReject">拒绝</button>
+      <button id="confirmAccept">接受</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
 
 <script>
 /* ============================================================
-   局域网离线互传 — 无外部依赖，单 HTML 文件
-   核心：WebRTC DataChannel + 手动信令 + 背压分块 + 磁盘流式写入
+   局域网互传 — 客户端
    ============================================================ */
 
-const ICE_TIMEOUT_EL = document.getElementById('iceTimeout');
-const CONN_TIMEOUT_EL = document.getElementById('connTimeout');
-const CHUNK_SIZE = 64 * 1024;          // 64KB，DataChannel 安全发送尺寸
-const BUFFER_LOW = 256 * 1024;         // 背压阈值：缓冲低于此值时继续发送
-const BUFFER_HIGH = 1024 * 1024;       // 最大缓冲，超过则等待
-
-let role = 'sender';                    // 'sender' | 'receiver'
-let pc = null;
-let dc = null;
-let connTimeoutTimer = null;
-let iceGatherTimer = null;
-let pendingCandidates = [];             // 在 setRemoteDescription 之前收到的候选
-
-// 发送状态
-let sendQueue = [];                     // File 对象队列
-let currentFile = null;
-let currentFileOffset = 0;              // 当前文件已发送字节
-let sending = false;
-let canceled = false;
-
-// 接收状态
-let receivingFile = null;
-let receivedBytes = 0;
-let writableStream = null;
-let fileHandle = null;
+const CHUNK_SIZE = 64 * 1024;
+const BUFFER_LOW = 256 * 1024;
+const BUFFER_HIGH = 1024 * 1024;
 
 const $ = id => document.getElementById(id);
 const logBox = $('logBox');
-const connDot = $('connDot');
-const connText = $('connText');
-const roleDot = $('roleDot');
-const progressFill = $('progressFill');
-const progressText = $('progressText');
-const btnCancel = $('btnCancel');
 
-function log(msg, cls = '') {
+const S = {
+  joined: false,
+  myId: crypto.randomUUID(),
+  myName: '',
+  devices: [],
+  peers: new Map(),       // id -> peer entry
+  joinTimer: null,
+  hasConnected: false,
+  es: null,
+  heartbeatTimer: null,
+};
+
+const pendingCandidates = new Map(); // fromId -> [candidate]
+
+function log(msg) {
   const t = new Date().toLocaleTimeString();
   logBox.textContent += `[${t}] ${msg}\n`;
   logBox.scrollTop = logBox.scrollHeight;
+  console.log(msg);
 }
 
-function setConnDot(state) {
-  connDot.className = 'dot';
-  if (state === 'ok') connDot.classList.add('ok');
-  else if (state === 'wait') connDot.classList.add('wait');
-  else if (state === 'err') connDot.classList.add('err');
-}
-
-function setRole(r) {
-  role = r;
-  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.role === r));
-  $('senderPanel').classList.toggle('hidden', r !== 'sender');
-  $('receiverPanel').classList.toggle('hidden', r !== 'receiver');
-  roleDot.className = 'dot ' + (r === 'sender' ? 'wait' : 'ok');
-  resetConnection();
-  log(`角色切换为：${r === 'sender' ? '发送端' : '接收端'}`);
-}
-
-/* ---------- 信令（手动交换） ---------- */
-
-function newPC() {
-  const config = { iceServers: [] }; // 纯局域网，不使用 STUN/TURN
-  pc = new RTCPeerConnection(config);
-
-  pc.onicecandidate = e => {
-    if (e.candidate) {
-      pendingCandidates.push(e.candidate);
-      log(`收集到 ICE 候选：${e.candidate.type || 'host'}`);
-    }
-  };
-
-  pc.onicegatheringstatechange = () => {
-    log(`ICE 收集状态：${pc.iceGatheringState}`);
-  };
-
-  pc.onconnectionstatechange = () => {
-    log(`连接状态：${pc.connectionState}`);
-    if (pc.connectionState === 'connected') {
-      setConnDot('ok'); connText.textContent = '已连接';
-      clearTimeout(connTimeoutTimer);
-      clearTimeout(iceGatherTimer);
-    } else if (['failed', 'disconnected', 'closed'].includes(pc.connectionState)) {
-      setConnDot('err'); connText.textContent = '连接断开';
-      stopSending();
-    }
-  };
-
-  return pc;
-}
-
-function waitIceGathering(pc) {
-  return new Promise(resolve => {
-    const sec = parseInt(ICE_TIMEOUT_EL.value, 10);
-    if (sec <= 0) { resolve(); return; }
-    const timer = setTimeout(() => {
-      log(`ICE 收集超时（${sec}s），使用已收集的候选`);
-      resolve();
-    }, sec * 1000);
-    pc.addEventListener('icegatheringstatechange', function handler() {
-      if (pc.iceGatheringState === 'complete') {
-        clearTimeout(timer);
-        pc.removeEventListener('icegatheringstatechange', handler);
-        resolve();
-      }
-    });
-    // 如果已经是 complete
-    if (pc.iceGatheringState === 'complete') { clearTimeout(timer); resolve(); }
-  });
-}
-
-/* 发送端：生成邀请码 */
-async function senderCreateOffer() {
-  resetConnection();
-  newPC();
-  dc = pc.createDataChannel('fileTransfer', { ordered: true });
-  dc.binaryType = 'arraybuffer';
-  setupDataChannel();
-
-  const offer = await pc.createOffer();
-  await pc.setLocalDescription(offer);
-
-  $('offerBox').value = '正在收集候选地址...';
-  await waitIceGathering(pc);
-
-  const payload = JSON.stringify({ sdp: pc.localDescription, candidates: pendingCandidates });
-  $('offerBox').value = btoa(unescape(encodeURIComponent(payload)));
-  $('btnAcceptAnswer').disabled = false;
-  log('邀请码已生成，请复制给接收端');
-  startConnTimeout();
-}
-
-/* 发送端：接受应答码 */
-async function senderAcceptAnswer() {
-  try {
-    const raw = $('answerIn').value.trim();
-    if (!raw) { log('请先粘贴应答码'); return; }
-    const data = JSON.parse(decodeURIComponent(escape(atob(raw))));
-    await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
-    for (const c of data.candidates || []) {
-      try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch (e) {}
-    }
-    log('已接受应答码，等待连接建立...');
-  } catch (e) {
-    log('应答码解析失败：' + e.message);
-  }
-}
-
-/* 接收端：接受邀请码并生成应答码 */
-async function receiverAcceptOffer() {
-  try {
-    resetConnection();
-    newPC();
-    pc.ondatachannel = e => {
-      dc = e.channel;
-      dc.binaryType = 'arraybuffer';
-      setupDataChannel();
-      log('收到数据通道');
-    };
-
-    const raw = $('offerIn').value.trim();
-    if (!raw) { log('请先粘贴邀请码'); return; }
-    const data = JSON.parse(decodeURIComponent(escape(atob(raw))));
-    await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
-    for (const c of data.candidates || []) {
-      try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch (e) {}
-    }
-
-    const answer = await pc.createAnswer();
-    await pc.setLocalDescription(answer);
-
-    $('answerBox').value = '正在收集候选地址...';
-    await waitIceGathering(pc);
-
-    const payload = JSON.stringify({ sdp: pc.localDescription, candidates: pendingCandidates });
-    $('answerBox').value = btoa(unescape(encodeURIComponent(payload)));
-    log('应答码已生成，请复制回发送端');
-    startConnTimeout();
-  } catch (e) {
-    log('处理邀请码失败：' + e.message);
-  }
-}
-
-function startConnTimeout() {
-  clearTimeout(connTimeoutTimer);
-  const sec = parseInt(CONN_TIMEOUT_EL.value, 10);
-  if (sec <= 0) return;
-  connTimeoutTimer = setTimeout(() => {
-    if (pc && pc.connectionState !== 'connected') {
-      setConnDot('err');
-      connText.textContent = '连接超时';
-      log(`连接在 ${sec}s 内未建立，已超时`);
-      try { pc.close(); } catch (e) {}
-    }
-  }, sec * 1000);
-}
-
-function resetConnection() {
-  clearTimeout(connTimeoutTimer);
-  clearTimeout(iceGatherTimer);
-  stopSending();
-  if (dc) { try { dc.close(); } catch (e) {} dc = null; }
-  if (pc) { try { pc.close(); } catch (e) {} pc = null; }
-  pendingCandidates = [];
-  setConnDot('');
-  connText.textContent = '未连接';
-  $('offerBox').value = '';
-  $('answerBox').value = '';
-  $('btnAcceptAnswer').disabled = true;
-}
-
-/* ---------- DataChannel 与背压分块 ---------- */
-
-function setupDataChannel() {
-  dc.onopen = () => {
-    setConnDot('ok'); connText.textContent = '已连接';
-    clearTimeout(connTimeoutTimer);
-    log('DataChannel 已打开');
-    if (role === 'sender' && sendQueue.length > 0) {
-      startSending();
-    }
-  };
-
-  dc.onclose = () => {
-    setConnDot('err'); connText.textContent = '连接关闭';
-    stopSending();
-    log('DataChannel 已关闭');
-  };
-
-  dc.onerror = e => {
-    log('DataChannel 错误：' + (e.message || 'unknown'));
-  };
-
-  dc.onbufferedamountlow = () => {
-    if (sending) pumpSend();
-  };
-
-  dc.onmessage = handleIncoming;
-}
-
-/* 发送端：加入队列并启动 */
-function enqueueFiles(files) {
-  if (role !== 'sender') { log('请先切换到发送端'); return; }
-  if (!dc || dc.readyState !== 'open') { log('请先建立连接'); return; }
-  for (const f of files) sendQueue.push(f);
-  renderFileList();
-  if (!sending) startSending();
-}
-
-function startSending() {
-  if (sending || sendQueue.length === 0) return;
-  sending = true;
-  canceled = false;
-  btnCancel.disabled = false;
-  currentFile = sendQueue[0];
-  currentFileOffset = 0;
-  log(`开始发送：${currentFile.name}（${fmt(currentFile.size)}）`);
-  // 先发送元数据
-  sendMetadata(currentFile);
-  pumpSend();
-}
-
-async function sendMetadata(file) {
-  const meta = {
-    type: 'meta',
-    name: file.name,
-    size: file.size,
-    mime: file.type || 'application/octet-stream'
-  };
-  const metaBytes = new TextEncoder().encode(JSON.stringify(meta));
-  const packet = new Uint8Array(4 + metaBytes.length);
-  new DataView(packet.buffer).setUint32(0, metaBytes.length);
-  packet.set(metaBytes, 4);
-  sendWithBackpressure(packet.buffer);
-}
-
-function pumpSend() {
-  if (!sending || !dc || dc.readyState !== 'open' || canceled) return;
-
-  // 背压：如果缓冲过高，等待 bufferedamountlow 事件再来
-  if (dc.bufferedAmount > BUFFER_HIGH) {
-    dc.bufferedAmountLowThreshold = BUFFER_LOW;
-    return; // 等待事件
-  }
-
-  if (currentFileOffset >= currentFile.size) {
-    // 当前文件完成
-    finishCurrentFile();
-    return;
-  }
-
-  const end = Math.min(currentFileOffset + CHUNK_SIZE, currentFile.size);
-  const slice = currentFile.slice(currentFileOffset, end);
-  const reader = new FileReader();
-  reader.onload = () => {
-    if (!sending || canceled) return;
-    const chunk = reader.result;
-    sendWithBackpressure(chunk);
-    currentFileOffset = end;
-    updateProgress(currentFileOffset, currentFile.size, currentFile.name);
-    // 继续下一块（通过背压事件或直接递归）
-    if (dc.bufferedAmount > BUFFER_HIGH) {
-      dc.bufferedAmountLowThreshold = BUFFER_LOW; // 等事件
-    } else {
-      pumpSend();
-    }
-  };
-  reader.readAsArrayBuffer(slice);
-}
-
-function sendWithBackpressure(data) {
-  if (!dc || dc.readyState !== 'open') return;
-  try { dc.send(data); } catch (e) { log('send 失败：' + e.message); }
-}
-
-function finishCurrentFile() {
-  // 发送结束标记（空负载 + final 标志由接收端通过 meta.size 判断，这里发一个空包表示文件边界）
-  sendWithBackpressure(new ArrayBuffer(0));
-  log(`文件发送完成：${currentFile.name}`);
-  sendQueue.shift();
-  renderFileList();
-  currentFile = null;
-  currentFileOffset = 0;
-
-  if (sendQueue.length > 0) {
-    currentFile = sendQueue[0];
-    sendMetadata(currentFile);
-    pumpSend();
-  } else {
-    sending = false;
-    btnCancel.disabled = true;
-    progressText.textContent = '全部完成';
-    progressFill.style.width = '100%';
-    log('队列全部发送完成');
-  }
-}
-
-function updateProgress(sent, total, name) {
-  const pct = total > 0 ? (sent / total * 100).toFixed(1) : '0.0';
-  progressFill.style.width = pct + '%';
-  progressText.textContent = `${name} — ${fmt(sent)} / ${fmt(total)}（${pct}%）`;
-}
-
-function cancelTransfer() {
-  canceled = true;
-  sending = false;
-  sendQueue = [];
-  currentFile = null;
-  currentFileOffset = 0;
-  btnCancel.disabled = true;
-  progressText.textContent = '已取消';
-  log('传输已取消');
-  renderFileList();
-}
-
-function stopSending() {
-  canceled = true;
-  sending = false;
-  sendQueue = [];
-  currentFile = null;
-  currentFileOffset = 0;
-  btnCancel.disabled = true;
-}
-
-/* ---------- 接收端 ---------- */
-
-async function handleIncoming(event) {
-  const data = event.data;
-
-  // 文本元数据（兼容某些浏览器 Text 消息）
-  if (typeof data === 'string') {
-    try { handleMeta(JSON.parse(data)); } catch (e) {}
-    return;
-  }
-
-  // 二进制：可能是元数据包头，也可能是文件块
-  const buf = data instanceof ArrayBuffer ? data : await data.arrayBuffer();
-
-  // 空包 = 文件结束标记
-  if (buf.byteLength === 0) {
-    await finishReceivingFile();
-    return;
-  }
-
-  // 尝试解析元数据包头（前 4 字节为 JSON 长度）
-  if (!receivingFile && buf.byteLength >= 4) {
-    const view = new DataView(buf);
-    const metaLen = view.getUint32(0);
-    if (metaLen > 0 && metaLen < buf.byteLength) {
-      const metaBytes = new Uint8Array(buf, 4, metaLen);
-      const rest = buf.slice(4 + metaLen);
-      try {
-        const meta = JSON.parse(new TextDecoder().decode(metaBytes));
-        if (meta.type === 'meta') {
-          await handleMeta(meta);
-          if (rest.byteLength > 0) await handleFileChunk(rest);
-          return;
-        }
-      } catch (e) { /* 不是元数据，按文件块处理 */ }
-    }
-  }
-
-  if (receivingFile) {
-    await handleFileChunk(buf);
-  }
-}
-
-async function handleMeta(meta) {
-  log(`准备接收：${meta.name}（${fmt(meta.size)}）`);
-
-  // 尝试使用 File System Access API 流式写入磁盘
-  if (window.showSaveFilePicker) {
-    try {
-      fileHandle = await window.showSaveFilePicker({
-        suggestedName: meta.name,
-        types: [{ description: '文件', accept: { [meta.mime || 'application/octet-stream']: ['.' + (meta.name.split('.').pop() || 'bin')] } }]
-      });
-      writableStream = await fileHandle.createWritable();
-      log('已选择保存位置，将流式写入磁盘');
-    } catch (e) {
-      if (e.name === 'AbortError') { log('用户取消了保存位置选择'); canceled = true; return; }
-      log('无法创建磁盘写入流，将退化为内存拼接：' + e.message);
-      writableStream = null;
-    }
-  }
-
-  receivingFile = { name: meta.name, size: meta.size, mime: meta.mime, chunks: [], received: 0 };
-  receivedBytes = 0;
-  if (!writableStream) {
-    log('注意：未使用磁盘流，大文件可能受内存限制');
-  }
-}
-
-async function handleFileChunk(chunkBuf) {
-  if (!receivingFile) return;
-  const u8 = chunkBuf instanceof Uint8Array ? chunkBuf : new Uint8Array(chunkBuf);
-
-  if (writableStream) {
-    try { await writableStream.write(u8); } catch (e) { log('磁盘写入失败：' + e.message); }
-  } else {
-    receivingFile.chunks.push(u8.slice(0)); // 拷贝，避免 ArrayBuffer 被复用
-  }
-
-  receivedBytes += u8.byteLength;
-  const pct = receivingFile.size > 0 ? (receivedBytes / receivingFile.size * 100).toFixed(1) : '0';
-  progressFill.style.width = pct + '%';
-  progressText.textContent = `接收：${receivingFile.name} — ${fmt(receivedBytes)} / ${fmt(receivingFile.size)}（${pct}%）`;
-}
-
-async function finishReceivingFile() {
-  if (!receivingFile) return;
-
-  if (writableStream) {
-    try { await writableStream.close(); } catch (e) {}
-    writableStream = null;
-    fileHandle = null;
-    log(`接收完成（已写入磁盘）：${receivingFile.name}`);
-  } else {
-    // 内存拼接后触发下载
-    const blob = new Blob(receivingFile.chunks, { type: receivingFile.mime });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = receivingFile.name;
-    document.body.appendChild(a); a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
-    log(`接收完成（内存拼接）：${receivingFile.name}`);
-  }
-
-  progressFill.style.width = '100%';
-  progressText.textContent = `已接收：${receivingFile.name}`;
-  receivingFile = null;
-  receivedBytes = 0;
-}
-
-/* ---------- 文件选择与列表 ---------- */
-
-const dropZone = $('dropZone');
-const fileInput = $('fileInput');
-
-dropZone.onclick = () => fileInput.click();
-dropZone.ondragover = e => { e.preventDefault(); dropZone.classList.add('drag'); };
-dropZone.ondragleave = () => dropZone.classList.remove('drag');
-dropZone.ondrop = e => {
-  e.preventDefault(); dropZone.classList.remove('drag');
-  enqueueFiles(e.dataTransfer.files);
-};
-fileInput.onchange = () => { enqueueFiles(fileInput.files); fileInput.value = ''; };
-
-function renderFileList() {
-  const el = $('fileList');
-  if (sendQueue.length === 0 && !currentFile) { el.innerHTML = ''; return; }
-  let html = '';
-  if (currentFile) {
-    html += `<div class="file-item"><span>📄 ${escapeHtml(currentFile.name)}</span><span class="pill">发送中</span></div>`;
-  }
-  for (const f of sendQueue) {
-    if (f === currentFile) continue;
-    html += `<div class="file-item"><span>📄 ${escapeHtml(f.name)}</span><span class="pill">等待</span></div>`;
-  }
-  el.innerHTML = html;
-}
-
-function escapeHtml(s) {
-  return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2200);
 }
 
 function fmt(bytes) {
@@ -642,30 +156,698 @@ function fmt(bytes) {
   return (bytes / 1024 / 1024 / 1024).toFixed(2) + ' GB';
 }
 
-/* ---------- 后台保持 ---------- */
+function guessDeviceName() {
+  const ua = navigator.userAgent;
+  let base = '设备';
+  if (/iPhone/.test(ua)) base = 'iPhone';
+  else if (/iPad/.test(ua)) base = 'iPad';
+  else if (/Android/.test(ua)) base = 'Android';
+  else if (/Macintosh/.test(ua)) base = 'Mac';
+  else if (/Windows/.test(ua)) base = 'Windows';
+  else if (/Linux/.test(ua)) base = 'Linux';
+  return base + '-' + Math.random().toString(36).slice(2, 6);
+}
 
-// Page Visibility：切后台时记录，回前台时检查连接
+/* ---------- 加入 / 离开 ---------- */
+
+async function joinNetwork() {
+  const name = ($('deviceName').value.trim() || guessDeviceName()).slice(0, 32);
+  S.myName = name;
+
+  try {
+    const res = await fetch('/join', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: S.myId, name })
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error('服务器拒绝');
+    S.devices = data.devices || [];
+  } catch (e) {
+    toast('加入失败：' + e.message);
+    log('加入失败：' + e.message);
+    return;
+  }
+
+  S.joined = true;
+  S.hasConnected = false;
+  S.peers.clear();
+  pendingCandidates.clear();
+
+  $('joinScreen').classList.add('hidden');
+  $('mainScreen').classList.remove('hidden');
+  $('myInfo').textContent = `我：${name}`;
+
+  openSSE();
+  startHeartbeat();
+  startJoinTimer();
+  render();
+  log(`已加入局域网，设备名：${name}`);
+  toast('已加入局域网');
+}
+
+async function leaveNetwork(silent = false) {
+  S.joined = false;
+  clearJoinTimer();
+  stopHeartbeat();
+  if (S.es) { try { S.es.close(); } catch (e) {} S.es = null; }
+
+  for (const [, entry] of S.peers) {
+    try { entry.pc.close(); } catch (e) {}
+  }
+  S.peers.clear();
+  pendingCandidates.clear();
+
+  try {
+    fetch('/leave', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: S.myId })
+    });
+  } catch (e) {}
+
+  $('mainScreen').classList.add('hidden');
+  $('joinScreen').classList.remove('hidden');
+  log('已离开局域网');
+  if (!silent) toast('已离开局域网');
+}
+
+/* ---------- SSE & 心跳 ---------- */
+
+function openSSE() {
+  if (S.es) { try { S.es.close(); } catch (e) {} }
+  S.es = new EventSource('/events?id=' + encodeURIComponent(S.myId));
+
+  S.es.addEventListener('device-list', e => {
+    try {
+      const data = JSON.parse(e.data);
+      S.devices = data.devices || [];
+      render();
+    } catch (err) {}
+  });
+
+  S.es.addEventListener('signal', e => {
+    try { handleSignal(JSON.parse(e.data)); }
+    catch (err) { log('信令处理失败：' + err.message); }
+  });
+
+  S.es.onerror = () => {
+    log('SSE 断开，尝试重连...');
+    // EventSource 会自动重连，但同时确保服务器端有我们
+    setTimeout(() => {
+      if (!S.joined) return;
+      fetch('/join', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: S.myId, name: S.myName })
+      }).catch(() => {});
+    }, 2000);
+  };
+}
+
+function startHeartbeat() {
+  stopHeartbeat();
+  S.heartbeatTimer = setInterval(() => {
+    if (!S.joined) return;
+    fetch('/heartbeat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: S.myId })
+    }).catch(() => {});
+  }, 20000);
+}
+
+function stopHeartbeat() {
+  if (S.heartbeatTimer) { clearInterval(S.heartbeatTimer); S.heartbeatTimer = null; }
+}
+
+/* ---------- 加入超时 ---------- */
+
+function startJoinTimer() {
+  clearJoinTimer();
+  const sec = parseInt($('joinTimeout').value, 10);
+  if (!sec || sec <= 0) return;
+  S.joinTimer = setTimeout(async () => {
+    if (S.hasConnected) return;
+    log(`加入后 ${sec} 秒内未建立任何连接，自动退出`);
+    await leaveNetwork(true);
+    toast(`超时未连接任何设备，已自动退出`);
+  }, sec * 1000);
+}
+
+function clearJoinTimer() {
+  if (S.joinTimer) { clearTimeout(S.joinTimer); S.joinTimer = null; }
+}
+
+/* ---------- 信令 ---------- */
+
+async function signal(to, type, payload) {
+  try {
+    await fetch('/signal', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: S.myId, to, type, payload })
+    });
+  } catch (e) { log('信号发送失败：' + e.message); }
+}
+
+async function handleSignal({ from, type, payload }) {
+  const dev = S.devices.find(d => d.id === from);
+  const fromName = dev ? dev.name : '未知设备';
+
+  if (type === 'offer') {
+    const files = payload.files || [];
+    const total = files.reduce((s, f) => s + f.size, 0);
+    const fileList = files.slice(0, 5).map(f => `• ${f.name}  (${fmt(f.size)})`).join('\n');
+    const more = files.length > 5 ? `\n… 还有 ${files.length - 5} 个文件` : '';
+    const accepted = await showConfirm(
+      '文件传输请求',
+      `设备「${fromName}」想要向您发送 ${files.length} 个文件：\n\n${fileList}${more}\n\n共 ${fmt(total)}，是否接受？`
+    );
+    if (!accepted) {
+      await signal(from, 'reject', { reason: '用户拒绝' });
+      log(`已拒绝来自 ${fromName} 的传输请求`);
+      return;
+    }
+
+    const entry = getPeer(from);
+    entry.isSender = false;
+    entry.dirHandle = null;
+
+    // 用户手势内选择保存目录
+    if (window.showDirectoryPicker) {
+      try {
+        entry.dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        log(`已选择保存目录，将流式写入磁盘`);
+      } catch (e) {
+        if (e.name !== 'AbortError') log('目录选择失败：' + e.message);
+      }
+    }
+
+    try {
+      await entry.pc.setRemoteDescription(payload.sdp);
+      await flushCandidates(from, entry.pc);
+      const answer = await entry.pc.createAnswer();
+      await entry.pc.setLocalDescription(answer);
+      await signal(from, 'answer', { sdp: entry.pc.localDescription });
+      log(`已接受来自 ${fromName} 的请求，等待连接...`);
+    } catch (e) {
+      log('建立应答失败：' + e.message);
+      await signal(from, 'reject', { reason: '应答失败' });
+    }
+    return;
+  }
+
+  if (type === 'answer') {
+    const entry = S.peers.get(from);
+    if (!entry) return;
+    try {
+      await entry.pc.setRemoteDescription(payload.sdp);
+      await flushCandidates(from, entry.pc);
+      log('已收到应答，等待连接建立...');
+    } catch (e) { log('设置应答失败：' + e.message); }
+    return;
+  }
+
+  if (type === 'ice') {
+    const entry = S.peers.get(from);
+    if (entry && entry.pc.remoteDescription) {
+      try { await entry.pc.addIceCandidate(payload); } catch (e) {}
+    } else {
+      if (!pendingCandidates.has(from)) pendingCandidates.set(from, []);
+      pendingCandidates.get(from).push(payload);
+    }
+    return;
+  }
+
+  if (type === 'reject') {
+    toast(`设备「${fromName}」拒绝了传输`);
+    log(`设备「${fromName}」拒绝了传输：${payload.reason || ''}`);
+    const entry = S.peers.get(from);
+    if (entry) {
+      try { entry.pc.close(); } catch (e) {}
+      S.peers.delete(from);
+    }
+    render();
+    return;
+  }
+}
+
+async function flushCandidates(fromId, pc) {
+  const list = pendingCandidates.get(fromId);
+  if (!list) return;
+  pendingCandidates.delete(fromId);
+  for (const c of list) {
+    try { await pc.addIceCandidate(c); } catch (e) {}
+  }
+}
+
+/* ---------- Peer 管理 ---------- */
+
+function getPeer(peerId) {
+  if (S.peers.has(peerId)) return S.peers.get(peerId);
+  const pc = new RTCPeerConnection({ iceServers: [] });
+  const entry = {
+    pc,
+    dc: null,
+    state: 'new',
+    isSender: false,
+    pendingFiles: null,
+    // 发送
+    sendQueue: [],
+    currentFile: null,
+    currentFileOffset: 0,
+    sending: false,
+    // 接收
+    recvMeta: null,
+    recvWritable: null,
+    recvBytes: 0,
+    recvChunks: [],
+    dirHandle: null,
+    // 进度
+    transferLabel: '',
+    transferPercent: 0,
+  };
+  S.peers.set(peerId, entry);
+
+  pc.onicecandidate = e => {
+    if (e.candidate) signal(peerId, 'ice', e.candidate);
+  };
+
+  pc.onconnectionstatechange = () => {
+    entry.state = pc.connectionState;
+    if (pc.connectionState === 'connected') {
+      S.hasConnected = true;
+      clearJoinTimer();
+    }
+    render();
+  };
+
+  pc.ondatachannel = e => {
+    entry.dc = e.channel;
+    setupDC(entry, peerId);
+  };
+
+  return entry;
+}
+
+function setupDC(entry, peerId) {
+  const dc = entry.dc;
+  dc.binaryType = 'arraybuffer';
+  dc.bufferedAmountLowThreshold = BUFFER_LOW;
+
+  dc.onopen = () => {
+    entry.state = 'open';
+    render();
+    if (entry.isSender && entry.pendingFiles) {
+      const files = entry.pendingFiles;
+      entry.pendingFiles = null;
+      startSending(entry, peerId, files);
+    }
+  };
+
+  dc.onclose = () => { entry.state = 'closed'; render(); };
+
+  dc.onbufferedamountlow = () => {
+    if (entry.sending) pumpSend(entry, peerId);
+  };
+
+  dc.onmessage = e => handleIncoming(entry, peerId, e.data);
+}
+
+/* ---------- 发起连接并发送 ---------- */
+
+async function connectAndSend(peerId, files) {
+  const entry = getPeer(peerId);
+  entry.isSender = true;
+  entry.pendingFiles = files;
+
+  const dc = entry.pc.createDataChannel('file', { ordered: true });
+  entry.dc = dc;
+  setupDC(entry, peerId);
+
+  try {
+    const offer = await entry.pc.createOffer();
+    await entry.pc.setLocalDescription(offer);
+    await signal(peerId, 'offer', {
+      sdp: entry.pc.localDescription,
+      files: files.map(f => ({ name: f.name, size: f.size, type: f.type }))
+    });
+    log(`已向设备发送传输请求（${files.length} 个文件）`);
+  } catch (e) {
+    log('创建 offer 失败：' + e.message);
+  }
+  render();
+}
+
+/* ---------- 发送（背压分块） ---------- */
+
+function startSending(entry, peerId, files) {
+  entry.sendQueue = files.slice();
+  entry.sending = true;
+  entry.transferLabel = '发送';
+  nextFile(entry, peerId);
+}
+
+function nextFile(entry, peerId) {
+  entry.currentFile = null;
+  entry.currentFileOffset = 0;
+  entry.transferPercent = 0;
+
+  if (!entry.sending || entry.sendQueue.length === 0) {
+    entry.sending = false;
+    entry.transferLabel = '';
+    render();
+    return;
+  }
+
+  entry.currentFile = entry.sendQueue.shift();
+  log(`开始发送：${entry.currentFile.name}（${fmt(entry.currentFile.size)}）`);
+  sendMeta(entry, entry.currentFile);
+  pumpSend(entry, peerId);
+  render();
+}
+
+function sendMeta(entry, file) {
+  const meta = { type: 'meta', name: file.name, size: file.size, mime: file.type || 'application/octet-stream' };
+  const bytes = new TextEncoder().encode(JSON.stringify(meta));
+  const buf = new Uint8Array(4 + bytes.length);
+  new DataView(buf.buffer).setUint32(0, bytes.length);
+  buf.set(bytes, 4);
+  try { entry.dc.send(buf.buffer); } catch (e) { log('发送元数据失败：' + e.message); }
+}
+
+function pumpSend(entry, peerId) {
+  if (!entry.sending || !entry.currentFile || !entry.dc) return;
+  if (entry.dc.readyState !== 'open') return;
+  if (entry.dc.bufferedAmount > BUFFER_HIGH) return; // 等 bufferedamountlow 事件
+
+  if (entry.currentFileOffset >= entry.currentFile.size) {
+    try { entry.dc.send(new ArrayBuffer(0)); } catch (e) {}
+    log(`文件发送完成：${entry.currentFile.name}`);
+    nextFile(entry, peerId);
+    return;
+  }
+
+  const end = Math.min(entry.currentFileOffset + CHUNK_SIZE, entry.currentFile.size);
+  const slice = entry.currentFile.slice(entry.currentFileOffset, end);
+  const reader = new FileReader();
+  reader.onload = () => {
+    if (!entry.sending) return;
+    try {
+      entry.dc.send(reader.result);
+    } catch (e) {
+      log('发送数据块失败：' + e.message);
+      return;
+    }
+    entry.currentFileOffset = end;
+    entry.transferPercent = entry.currentFile.size > 0
+      ? entry.currentFileOffset / entry.currentFile.size * 100 : 0;
+    render();
+    pumpSend(entry, peerId);
+  };
+  reader.readAsArrayBuffer(slice);
+}
+
+/* ---------- 接收 ---------- */
+
+async function handleIncoming(entry, peerId, data) {
+  let buf;
+  if (data instanceof ArrayBuffer) buf = data;
+  else if (data instanceof Blob) buf = await data.arrayBuffer();
+  else if (typeof data === 'string') {
+    try {
+      const meta = JSON.parse(data);
+      if (meta.type === 'meta') await handleMeta(entry, meta);
+    } catch (e) {}
+    return;
+  } else return;
+
+  if (buf.byteLength === 0) {
+    await finishReceive(entry);
+    return;
+  }
+
+  // 检测元数据包
+  if (!entry.recvMeta && buf.byteLength >= 4) {
+    const metaLen = new DataView(buf).getUint32(0);
+    if (metaLen > 0 && metaLen < buf.byteLength) {
+      try {
+        const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, metaLen)));
+        if (meta.type === 'meta') {
+          await handleMeta(entry, meta);
+          const rest = buf.slice(4 + metaLen);
+          if (rest.byteLength > 0) await handleChunk(entry, rest);
+          return;
+        }
+      } catch (e) {}
+    }
+  }
+
+  if (entry.recvMeta) await handleChunk(entry, buf);
+}
+
+async function handleMeta(entry, meta) {
+  if (entry.recvWritable) {
+    try { await entry.recvWritable.close(); } catch (e) {}
+    entry.recvWritable = null;
+  }
+  entry.recvMeta = meta;
+  entry.recvBytes = 0;
+  entry.recvChunks = [];
+  entry.transferLabel = '接收';
+  entry.transferPercent = 0;
+
+  if (entry.dirHandle) {
+    try {
+      const fh = await entry.dirHandle.getFileHandle(meta.name, { create: true });
+      entry.recvWritable = await fh.createWritable();
+      log(`开始接收（流式写盘）：${meta.name}`);
+    } catch (e) {
+      log('创建磁盘文件失败：' + e.message);
+      entry.recvWritable = null;
+    }
+  } else {
+    log(`开始接收（内存拼接）：${meta.name}`);
+  }
+  render();
+}
+
+async function handleChunk(entry, buf) {
+  if (!entry.recvMeta) return;
+  const u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+
+  if (entry.recvWritable) {
+    try { await entry.recvWritable.write(u8); } catch (e) { log('写入磁盘失败：' + e.message); }
+  } else {
+    entry.recvChunks.push(u8.slice(0));
+  }
+  entry.recvBytes += u8.byteLength;
+  entry.transferPercent = entry.recvMeta.size > 0
+    ? entry.recvBytes / entry.recvMeta.size * 100 : 0;
+  render();
+}
+
+async function finishReceive(entry) {
+  if (!entry.recvMeta) return;
+  const meta = entry.recvMeta;
+
+  if (entry.recvWritable) {
+    try { await entry.recvWritable.close(); } catch (e) {}
+    entry.recvWritable = null;
+    log(`接收完成（已写入磁盘）：${meta.name}`);
+  } else if (entry.recvChunks.length > 0) {
+    const blob = new Blob(entry.recvChunks, { type: meta.mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = meta.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    log(`接收完成（已触发下载）：${meta.name}`);
+  }
+
+  entry.recvMeta = null;
+  entry.recvBytes = 0;
+  entry.recvChunks = [];
+  entry.transferLabel = '';
+  entry.transferPercent = 0;
+  render();
+  toast(`接收完成：${meta.name}`);
+}
+
+/* ---------- 设备点击 ---------- */
+
+async function onDeviceClick(peerId) {
+  const dev = S.devices.find(d => d.id === peerId);
+  if (!dev) return;
+  const entry = S.peers.get(peerId);
+
+  if (entry && entry.dc && entry.dc.readyState === 'open') {
+    // 已连接，直接选文件继续发送
+    pickFiles(files => {
+      entry.isSender = true;
+      startSending(entry, peerId, files);
+    });
+  } else if (entry && entry.state === 'connecting') {
+    toast('正在连接中，请稍候...');
+  } else {
+    // 新建连接
+    pickFiles(files => connectAndSend(peerId, files));
+  }
+}
+
+function pickFiles(cb) {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.multiple = true;
+  input.onchange = () => {
+    if (input.files.length > 0) cb(Array.from(input.files));
+  };
+  input.click();
+}
+
+/* ---------- 渲染 ---------- */
+
+function render() {
+  const list = $('deviceList');
+
+  if (S.devices.length === 0) {
+    list.innerHTML = '<div class="empty">暂无其他设备在线<br><span style="font-size:11px;">让其他设备打开同一地址并点击「加入局域网」</span></div>';
+  } else {
+    let html = '';
+    for (const d of S.devices) {
+      const entry = S.peers.get(d.id);
+      let statusText = '在线', statusClass = 'online', extra = '';
+
+      if (entry) {
+        if (entry.sending || entry.recvMeta) {
+          statusText = `${entry.transferLabel} ${entry.transferPercent.toFixed(0)}%`;
+          statusClass = 'transferring';
+          extra = `<div class="device-progress"><div class="bar" style="width:${entry.transferPercent}%"></div></div>`;
+        } else if (entry.state === 'open' || entry.dc?.readyState === 'open') {
+          statusText = '已连接';
+          statusClass = 'transferring';
+        } else if (entry.state === 'connecting' || entry.state === 'new') {
+          statusText = '连接中';
+          statusClass = 'connecting';
+        } else if (['failed', 'disconnected', 'closed'].includes(entry.state)) {
+          statusText = '已断开';
+          statusClass = '';
+        }
+      }
+
+      const icon = /Android|iPhone|iPad/.test(d.name) ? '📱' : '💻';
+      html += `
+        <div class="device-item ${statusClass === 'online' ? '' : (statusClass === 'connecting' ? 'connecting' : 'connected')}" data-id="${d.id}">
+          <div class="device-icon">${icon}</div>
+          <div class="device-info">
+            <div class="device-name">${escapeHtml(d.name)}</div>
+            <div class="device-meta">${d.ip || '局域网'} · 点击发送文件</div>
+          </div>
+          <div class="device-status ${statusClass}">${statusText}</div>
+          ${extra}
+        </div>`;
+    }
+    list.innerHTML = html;
+  }
+
+  // 绑定点击
+  list.querySelectorAll('.device-item').forEach(el => {
+    el.onclick = () => onDeviceClick(el.dataset.id);
+  });
+
+  // 传输面板
+  const tl = $('transferList');
+  const active = [...S.peers.entries()].filter(([, e]) => e.sending || e.recvMeta);
+  if (active.length === 0) {
+    tl.innerHTML = '<div class="empty">点击上方设备即可发送文件</div>';
+  } else {
+    tl.innerHTML = active.map(([id, e]) => {
+      const dev = S.devices.find(d => d.id === id);
+      const name = dev ? dev.name : id.slice(0, 8);
+      const fileName = e.currentFile ? e.currentFile.name : (e.recvMeta ? e.recvMeta.name : '');
+      return `
+        <div style="margin-bottom:10px;">
+          <div class="row" style="justify-content:space-between;font-size:13px;">
+            <span>${e.transferLabel} → ${escapeHtml(name)}</span>
+            <span class="muted">${fileName}</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${e.transferPercent}%"></div></div>
+        </div>`;
+    }).join('');
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/* ---------- 确认弹窗 ---------- */
+
+function showConfirm(title, message) {
+  return new Promise(resolve => {
+    $('confirmTitle').textContent = title;
+    $('confirmMessage').textContent = message;
+    $('confirmModal').classList.remove('hidden');
+
+    const cleanup = result => {
+      $('confirmModal').classList.add('hidden');
+      $('confirmAccept').onclick = null;
+      $('confirmReject').onclick = null;
+      resolve(result);
+    };
+
+    $('confirmAccept').onclick = () => cleanup(true);
+    $('confirmReject').onclick = () => cleanup(false);
+  });
+}
+
+/* ---------- 后台保持 / 离开保护 ---------- */
+
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') {
-    log('页面进入后台，传输将继续（受浏览器策略影响）');
+    log('页面进入后台');
   } else {
     log('页面回到前台');
-    if (pc && pc.connectionState === 'connected' && dc && dc.readyState === 'open') {
-      log('连接仍然有效');
-    } else if (sending) {
-      log('检测到连接可能中断，建议检查对端状态');
+    // 检查连接状态
+    if (S.joined && S.peers.size > 0) {
+      let anyOpen = false;
+      for (const [, e] of S.peers) {
+        if (e.dc && e.dc.readyState === 'open') anyOpen = true;
+      }
+      if (!anyOpen) log('提示：所有连接已断开，可能需要重新连接');
     }
   }
 });
 
-// beforeunload 警告
 window.addEventListener('beforeunload', e => {
-  if (sending) { e.preventDefault(); e.returnValue = ''; }
+  let transferring = false;
+  for (const [, entry] of S.peers) {
+    if (entry.sending || entry.recvMeta) transferring = true;
+  }
+  if (transferring) { e.preventDefault(); e.returnValue = ''; return ''; }
 });
 
-/* 初始化 */
-setRole('sender');
-log('就绪。请选择角色，手动交换信令建立点对点连接。');
+window.addEventListener('pagehide', () => {
+  if (S.joined) {
+    try {
+      fetch('/leave', {
+        method: 'POST',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: S.myId })
+      });
+    } catch (e) {}
+  }
+});
+
+/* ---------- 绑定 ---------- */
+
+$('deviceName').value = guessDeviceName();
+$('btnJoin').onclick = joinNetwork;
+$('btnLeave').onclick = () => leaveNetwork(false);
+
+log('就绪。点击「加入局域网」开始。');
 </script>
 </body>
 </html>
