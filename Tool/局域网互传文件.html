@@ -2,161 +2,164 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>局域网互传</title>
 <style>
-  :root{--bg:#0f1115;--panel:#171a21;--border:#2a2f3a;--text:#e6e9ef;--muted:#8b93a1;--accent:#4f8cff;--ok:#2ecc71;--warn:#f39c12;--err:#e74c3c;}
+  :root{--bg:#0f1115;--panel:#171a21;--border:#2a2f3a;--text:#e6e9ef;--muted:#8b93a1;--accent:#4f8cff;--ok:#2ecc71;--warn:#f39c12;--err:#e74c3c}
   *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);padding:16px;line-height:1.5;min-height:100vh}
-  .wrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);padding:14px;line-height:1.5;min-height:100vh}
+  .wrap{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
   .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px}
-  h2{font-size:14px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px}
-  .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex-shrink:0}
-  .dot.ok{background:var(--ok)}.dot.wait{background:var(--warn)}.dot.err{background:var(--err)}
+  h1{font-size:18px;margin-bottom:4px}
+  h2{font-size:14px;font-weight:600;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .muted{color:var(--muted);font-size:12px}
   button{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px 16px;font-size:14px;cursor:pointer;transition:.15s}
   button:hover{opacity:.85}button:disabled{opacity:.35;cursor:not-allowed}
   button.ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
-  button.danger{background:var(--err)}
-  input[type=text],select{width:100%;background:#0b0d12;border:1px solid var(--border);border-radius:8px;color:var(--text);padding:10px;font-size:14px}
-  .muted{color:var(--muted);font-size:12px}
+  button.warn{background:var(--warn)}
   .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  textarea{width:100%;background:#0b0d12;border:1px solid var(--border);border-radius:8px;color:var(--text);padding:10px;font-family:ui-monospace,Menlo,monospace;font-size:11px;resize:vertical;min-height:70px}
   .hidden{display:none!important}
-  .device-item{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px;cursor:pointer;transition:.15s;position:relative;overflow:hidden}
+  .empty{text-align:center;padding:20px 10px;color:var(--muted);font-size:13px}
+  .device-item{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px;cursor:pointer;transition:.15s}
   .device-item:hover{border-color:var(--accent);background:rgba(79,140,255,.05)}
-  .device-item.connected{border-color:var(--ok)}
-  .device-item.connecting{border-color:var(--warn)}
   .device-icon{width:40px;height:40px;border-radius:10px;background:#0b0d12;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
   .device-info{flex:1;min-width:0}
   .device-name{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .device-meta{font-size:11px;color:var(--muted);margin-top:2px}
-  .device-status{font-size:11px;padding:3px 8px;border-radius:999px;background:var(--border);color:var(--muted);flex-shrink:0}
-  .device-status.online{background:rgba(46,204,113,.15);color:var(--ok)}
-  .device-status.connecting{background:rgba(243,156,18,.15);color:var(--warn)}
-  .device-status.transferring{background:rgba(79,140,255,.15);color:var(--accent)}
-  .device-progress{position:absolute;bottom:0;left:0;right:0;height:2px;background:transparent}
-  .device-progress .bar{height:100%;background:var(--accent);width:0;transition:width .2s}
-  .empty{text-align:center;padding:24px 12px;color:var(--muted);font-size:13px}
-  .modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:20px;z-index:100;backdrop-filter:blur(4px)}
-  .modal-content{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:20px;max-width:420px;width:100%}
+  .device-status{font-size:11px;padding:3px 8px;border-radius:999px;background:rgba(46,204,113,.15);color:var(--ok);flex-shrink:0}
+  .progress-bar{height:6px;background:#0b0d12;border-radius:3px;overflow:hidden;margin:8px 0}
+  .progress-fill{height:100%;background:var(--accent);width:0%;transition:width .2s;border-radius:3px}
+  .log{max-height:100px;overflow-y:auto;font-family:ui-monospace,monospace;font-size:11px;color:var(--muted);background:#0b0d12;border-radius:8px;padding:10px;white-space:pre-wrap;word-break:break-all}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:16px;z-index:100;backdrop-filter:blur(4px)}
+  .modal-content{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:20px;max-width:480px;width:100%;max-height:90vh;overflow-y:auto}
   .modal-content h3{font-size:16px;margin-bottom:12px}
-  .modal-content p{font-size:14px;margin-bottom:16px;white-space:pre-wrap;word-break:break-word;color:var(--text);max-height:240px;overflow-y:auto}
-  .modal-actions{display:flex;gap:8px;justify-content:flex-end}
-  .log{max-height:120px;overflow-y:auto;font-family:ui-monospace,monospace;font-size:11px;color:var(--muted);background:#0b0d12;border-radius:8px;padding:10px;white-space:pre-wrap;word-break:break-all}
-  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;z-index:200;opacity:0;transition:opacity .3s;pointer-events:none}
+  .modal-content p{font-size:13px;margin-bottom:10px;line-height:1.5}
+  .modal-content hr{border:none;border-top:1px solid var(--border);margin:14px 0}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;z-index:200;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw}
   .toast.show{opacity:1}
   .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;background:var(--border);color:var(--muted)}
-  .progress-bar{height:6px;background:#0b0d12;border-radius:3px;overflow:hidden;margin:8px 0}
-  .progress-fill{height:100%;background:var(--accent);width:0%;transition:width .2s}
 </style>
 </head>
 <body>
 <div class="wrap">
-
-  <!-- 未加入屏幕 -->
-  <div id="joinScreen" class="card">
-    <h2><span class="dot wait"></span> 加入局域网</h2>
-    <p class="muted" style="margin-bottom:12px;">
-      点击下方按钮加入局域网。加入后可看到在线设备列表，点击设备即可发送文件。<br>
-      未加入前不会连接服务器，也不会发出任何请求。
-    </p>
-    <label class="muted">本机名称（对方看到的名称）</label>
-    <input type="text" id="deviceName" style="margin:6px 0 12px;" maxlength="32">
-    <label class="muted">加入后超时自动退出（秒，0=不限）</label>
-    <select id="joinTimeout" style="margin:6px 0 16px;">
-      <option value="120">2 分钟</option>
-      <option value="300" selected>5 分钟</option>
-      <option value="600">10 分钟</option>
-      <option value="0">不限时</option>
-    </select>
-    <button id="btnJoin" style="width:100%;">🚀 加入局域网</button>
+  <div class="card">
+    <h1>📡 局域网互传</h1>
+    <div class="muted">我：<span id="myName"></span> <span class="pill" id="connCount">0 个连接</span></div>
   </div>
 
-  <!-- 已加入屏幕 -->
-  <div id="mainScreen" class="hidden">
-    <div class="card">
-      <h2><span class="dot ok" id="roleDot"></span> 在线设备 <span class="pill" id="myInfo"></span></h2>
-      <div id="deviceList"></div>
-      <div class="row" style="margin-top:12px;justify-content:space-between;">
-        <span class="muted" id="netStatus">已加入局域网</span>
-        <button class="ghost" id="btnLeave">离开局域网</button>
-      </div>
+  <div class="card">
+    <h2>我的设备</h2>
+    <div id="deviceList"><div class="empty">暂无设备<br>点击下方「添加设备」开始配对</div></div>
+    <div class="row" style="margin-top:10px">
+      <button id="btnAddDevice">➕ 添加设备</button>
+      <button id="btnInputCode" class="ghost">📥 输入配对码</button>
     </div>
+  </div>
 
-    <div class="card">
-      <h2>传输状态</h2>
-      <div id="transferList"><div class="empty">点击上方设备即可发送文件</div></div>
+  <div class="card">
+    <h2>传输状态</h2>
+    <div id="transferList"><div class="empty">等待传输</div></div>
+  </div>
+
+  <div class="card">
+    <h2>日志</h2>
+    <div class="log" id="logBox"></div>
+  </div>
+</div>
+
+<!-- 生成配对码弹窗 -->
+<div class="modal hidden" id="offerModal">
+  <div class="modal-content">
+    <h3>① 发送配对邀请</h3>
+    <p class="muted">复制下面的配对码，通过微信 / AirDrop / 短信等方式发给对方。</p>
+    <textarea id="offerCode" readonly placeholder="生成中..."></textarea>
+    <div class="row" style="margin-top:8px">
+      <button onclick="copyToClipboard('offerCode')">📋 复制配对码</button>
+      <button class="ghost" onclick="closeOfferModal()">取消</button>
     </div>
+    <hr>
+    <h3>② 粘贴对方的应答码</h3>
+    <p class="muted">对方接受后会把应答码发回给你，粘贴到这里完成配对：</p>
+    <textarea id="answerInput" placeholder="粘贴应答码..."></textarea>
+    <div class="row" style="margin-top:8px">
+      <button onclick="completePairing()">✅ 完成配对</button>
+    </div>
+  </div>
+</div>
 
-    <div class="card">
-      <h2>日志</h2>
-      <div class="log" id="logBox"></div>
+<!-- 输入配对码弹窗 -->
+<div class="modal hidden" id="inputModal">
+  <div class="modal-content">
+    <h3>输入配对码</h3>
+    <p class="muted">粘贴对方发来的配对码：</p>
+    <textarea id="offerInput" placeholder="粘贴配对码..."></textarea>
+    <div class="row" style="margin-top:8px">
+      <button onclick="acceptPairing()">📱 接受配对</button>
+      <button class="ghost" onclick="closeInputModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 应答码弹窗 -->
+<div class="modal hidden" id="answerModal">
+  <div class="modal-content">
+    <h3>应答码已生成</h3>
+    <p class="muted">把这个应答码发回给发起方，对方粘贴后即可完成配对。</p>
+    <textarea id="answerCode" readonly style="min-height:120px"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button onclick="copyToClipboard('answerCode')">📋 复制应答码</button>
+      <button class="ghost" onclick="closeAnswerModal()">关闭</button>
     </div>
   </div>
 </div>
 
 <!-- 确认弹窗 -->
-<div id="confirmModal" class="modal hidden">
+<div class="modal hidden" id="confirmModal">
   <div class="modal-content">
     <h3 id="confirmTitle">确认</h3>
     <p id="confirmMessage"></p>
-    <div class="modal-actions">
-      <button class="ghost" id="confirmReject">拒绝</button>
-      <button id="confirmAccept">接受</button>
+    <div class="row" style="justify-content:flex-end;margin-top:12px">
+      <button class="ghost" onclick="confirmReject()">拒绝</button>
+      <button onclick="confirmAccept()">接受</button>
     </div>
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div id="toast" class="toast"></div>
 
 <script>
 /* ============================================================
-   局域网互传 — 客户端
+   局域网互传 — 单文件纯浏览器方案
    ============================================================ */
-
-const CHUNK_SIZE = 64 * 1024;
-const BUFFER_LOW = 256 * 1024;
-const BUFFER_HIGH = 1024 * 1024;
-
 const $ = id => document.getElementById(id);
-const logBox = $('logBox');
-
-const S = {
-  joined: false,
-  myId: crypto.randomUUID(),
-  myName: '',
-  devices: [],
-  peers: new Map(),       // id -> peer entry
-  joinTimer: null,
-  hasConnected: false,
-  es: null,
-  heartbeatTimer: null,
-};
-
-const pendingCandidates = new Map(); // fromId -> [candidate]
-
-function log(msg) {
+const log = msg => {
   const t = new Date().toLocaleTimeString();
-  logBox.textContent += `[${t}] ${msg}\n`;
-  logBox.scrollTop = logBox.scrollHeight;
+  $('logBox').textContent += `[${t}] ${msg}\n`;
+  $('logBox').scrollTop = 1e9;
   console.log(msg);
-}
-
-function toast(msg) {
+};
+const toast = msg => {
   const el = $('toast');
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(el._t);
   el._t = setTimeout(() => el.classList.remove('show'), 2200);
-}
-
-function fmt(bytes) {
+};
+const fmt = bytes => {
   if (bytes < 1024) return bytes + ' B';
-  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-  if (bytes < 1024 * 1024 * 1024) return (bytes / 1024 / 1024).toFixed(2) + ' MB';
-  return (bytes / 1024 / 1024 / 1024).toFixed(2) + ' GB';
-}
+  if (bytes < 1024*1024) return (bytes/1024).toFixed(1) + ' KB';
+  if (bytes < 1024*1024*1024) return (bytes/1024/1024).toFixed(2) + ' MB';
+  return (bytes/1024/1024/1024).toFixed(2) + ' GB';
+};
+const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-function guessDeviceName() {
+const CHUNK_SIZE = 64 * 1024;
+const BUFFER_LOW = 256 * 1024;
+const BUFFER_HIGH = 1024 * 1024;
+const ICE_TIMEOUT = 4000;
+
+const myName = (() => {
   const ua = navigator.userAgent;
   let base = '设备';
   if (/iPhone/.test(ua)) base = 'iPhone';
@@ -166,429 +169,321 @@ function guessDeviceName() {
   else if (/Windows/.test(ua)) base = 'Windows';
   else if (/Linux/.test(ua)) base = 'Linux';
   return base + '-' + Math.random().toString(36).slice(2, 6);
-}
+})();
+$('myName').textContent = myName;
 
-/* ---------- 加入 / 离开 ---------- */
+const peers = new Map();       // peerId -> entry
+let pendingOfferPeerId = null; // 当前等待应答码的 peer
 
-async function joinNetwork() {
-  const name = ($('deviceName').value.trim() || guessDeviceName()).slice(0, 32);
-  S.myName = name;
-
-  try {
-    const res = await fetch('/join', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: S.myId, name })
-    });
-    const data = await res.json();
-    if (!data.ok) throw new Error('服务器拒绝');
-    S.devices = data.devices || [];
-  } catch (e) {
-    toast('加入失败：' + e.message);
-    log('加入失败：' + e.message);
-    return;
+/* ---------- 编码 / 解码 ---------- */
+function b64urlEncode(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   }
-
-  S.joined = true;
-  S.hasConnected = false;
-  S.peers.clear();
-  pendingCandidates.clear();
-
-  $('joinScreen').classList.add('hidden');
-  $('mainScreen').classList.remove('hidden');
-  $('myInfo').textContent = `我：${name}`;
-
-  openSSE();
-  startHeartbeat();
-  startJoinTimer();
-  render();
-  log(`已加入局域网，设备名：${name}`);
-  toast('已加入局域网');
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
-
-async function leaveNetwork(silent = false) {
-  S.joined = false;
-  clearJoinTimer();
-  stopHeartbeat();
-  if (S.es) { try { S.es.close(); } catch (e) {} S.es = null; }
-
-  for (const [, entry] of S.peers) {
-    try { entry.pc.close(); } catch (e) {}
-  }
-  S.peers.clear();
-  pendingCandidates.clear();
-
-  try {
-    fetch('/leave', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: S.myId })
-    });
-  } catch (e) {}
-
-  $('mainScreen').classList.add('hidden');
-  $('joinScreen').classList.remove('hidden');
-  log('已离开局域网');
-  if (!silent) toast('已离开局域网');
+function b64urlDecode(str) {
+  str = str.replace(/-/g, '+').replace(/_/g, '/');
+  while (str.length % 4) str += '=';
+  const bin = atob(str);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
 }
-
-/* ---------- SSE & 心跳 ---------- */
-
-function openSSE() {
-  if (S.es) { try { S.es.close(); } catch (e) {} }
-  S.es = new EventSource('/events?id=' + encodeURIComponent(S.myId));
-
-  S.es.addEventListener('device-list', e => {
+async function encodeSignal(obj) {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  if (window.CompressionStream) {
     try {
-      const data = JSON.parse(e.data);
-      S.devices = data.devices || [];
-      render();
-    } catch (err) {}
-  });
-
-  S.es.addEventListener('signal', e => {
-    try { handleSignal(JSON.parse(e.data)); }
-    catch (err) { log('信令处理失败：' + err.message); }
-  });
-
-  S.es.onerror = () => {
-    log('SSE 断开，尝试重连...');
-    // EventSource 会自动重连，但同时确保服务器端有我们
-    setTimeout(() => {
-      if (!S.joined) return;
-      fetch('/join', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: S.myId, name: S.myName })
-      }).catch(() => {});
-    }, 2000);
-  };
+      const cs = new CompressionStream('gzip');
+      const w = cs.writable.getWriter();
+      w.write(bytes); w.close();
+      const compressed = new Uint8Array(await new Response(cs.readable).arrayBuffer());
+      return '1' + b64urlEncode(compressed);
+    } catch (e) {}
+  }
+  return '0' + b64urlEncode(bytes);
+}
+async function decodeSignal(str) {
+  str = str.trim();
+  if (!str) throw new Error('空内容');
+  const flag = str[0];
+  let bytes = b64urlDecode(str.slice(1));
+  if (flag === '1' && window.DecompressionStream) {
+    try {
+      const ds = new DecompressionStream('gzip');
+      const w = ds.writable.getWriter();
+      w.write(bytes); w.close();
+      bytes = new Uint8Array(await new Response(ds.readable).arrayBuffer());
+    } catch (e) { throw new Error('解压失败'); }
+  }
+  return JSON.parse(new TextDecoder().decode(bytes));
 }
 
-function startHeartbeat() {
-  stopHeartbeat();
-  S.heartbeatTimer = setInterval(() => {
-    if (!S.joined) return;
-    fetch('/heartbeat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: S.myId })
-    }).catch(() => {});
-  }, 20000);
-}
-
-function stopHeartbeat() {
-  if (S.heartbeatTimer) { clearInterval(S.heartbeatTimer); S.heartbeatTimer = null; }
-}
-
-/* ---------- 加入超时 ---------- */
-
-function startJoinTimer() {
-  clearJoinTimer();
-  const sec = parseInt($('joinTimeout').value, 10);
-  if (!sec || sec <= 0) return;
-  S.joinTimer = setTimeout(async () => {
-    if (S.hasConnected) return;
-    log(`加入后 ${sec} 秒内未建立任何连接，自动退出`);
-    await leaveNetwork(true);
-    toast(`超时未连接任何设备，已自动退出`);
-  }, sec * 1000);
-}
-
-function clearJoinTimer() {
-  if (S.joinTimer) { clearTimeout(S.joinTimer); S.joinTimer = null; }
-}
-
-/* ---------- 信令 ---------- */
-
-async function signal(to, type, payload) {
+/* ---------- 剪贴板 ---------- */
+async function copyToClipboard(elId) {
+  const el = $(elId);
+  const text = el.value;
   try {
-    await fetch('/signal', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: S.myId, to, type, payload })
-    });
-  } catch (e) { log('信号发送失败：' + e.message); }
-}
-
-async function handleSignal({ from, type, payload }) {
-  const dev = S.devices.find(d => d.id === from);
-  const fromName = dev ? dev.name : '未知设备';
-
-  if (type === 'offer') {
-    const files = payload.files || [];
-    const total = files.reduce((s, f) => s + f.size, 0);
-    const fileList = files.slice(0, 5).map(f => `• ${f.name}  (${fmt(f.size)})`).join('\n');
-    const more = files.length > 5 ? `\n… 还有 ${files.length - 5} 个文件` : '';
-    const accepted = await showConfirm(
-      '文件传输请求',
-      `设备「${fromName}」想要向您发送 ${files.length} 个文件：\n\n${fileList}${more}\n\n共 ${fmt(total)}，是否接受？`
-    );
-    if (!accepted) {
-      await signal(from, 'reject', { reason: '用户拒绝' });
-      log(`已拒绝来自 ${fromName} 的传输请求`);
-      return;
-    }
-
-    const entry = getPeer(from);
-    entry.isSender = false;
-    entry.dirHandle = null;
-
-    // 用户手势内选择保存目录
-    if (window.showDirectoryPicker) {
-      try {
-        entry.dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
-        log(`已选择保存目录，将流式写入磁盘`);
-      } catch (e) {
-        if (e.name !== 'AbortError') log('目录选择失败：' + e.message);
-      }
-    }
-
-    try {
-      await entry.pc.setRemoteDescription(payload.sdp);
-      await flushCandidates(from, entry.pc);
-      const answer = await entry.pc.createAnswer();
-      await entry.pc.setLocalDescription(answer);
-      await signal(from, 'answer', { sdp: entry.pc.localDescription });
-      log(`已接受来自 ${fromName} 的请求，等待连接...`);
-    } catch (e) {
-      log('建立应答失败：' + e.message);
-      await signal(from, 'reject', { reason: '应答失败' });
-    }
-    return;
-  }
-
-  if (type === 'answer') {
-    const entry = S.peers.get(from);
-    if (!entry) return;
-    try {
-      await entry.pc.setRemoteDescription(payload.sdp);
-      await flushCandidates(from, entry.pc);
-      log('已收到应答，等待连接建立...');
-    } catch (e) { log('设置应答失败：' + e.message); }
-    return;
-  }
-
-  if (type === 'ice') {
-    const entry = S.peers.get(from);
-    if (entry && entry.pc.remoteDescription) {
-      try { await entry.pc.addIceCandidate(payload); } catch (e) {}
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
     } else {
-      if (!pendingCandidates.has(from)) pendingCandidates.set(from, []);
-      pendingCandidates.get(from).push(payload);
+      el.select(); document.execCommand('copy');
     }
+    toast('已复制');
+  } catch (e) {
+    el.select();
+    try { document.execCommand('copy'); toast('已复制'); }
+    catch (e2) { toast('复制失败，请长按手动复制'); }
+  }
+}
+
+/* ---------- 等待 ICE 收集 ---------- */
+function waitIce(pc, timeoutMs) {
+  return new Promise(resolve => {
+    if (pc.iceGatheringState === 'complete') return resolve();
+    const t = setTimeout(resolve, timeoutMs);
+    pc.addEventListener('icegatheringstatechange', function h() {
+      if (pc.iceGatheringState === 'complete') {
+        clearTimeout(t);
+        pc.removeEventListener('icegatheringstatechange', h);
+        resolve();
+      }
+    });
+  });
+}
+
+/* ---------- 创建 Offer ---------- */
+async function createPairingOffer() {
+  if (pendingOfferPeerId && peers.has(pendingOfferPeerId)) {
+    // 已有未完成的请求，直接显示
+    $('offerModal').classList.remove('hidden');
     return;
   }
+  $('offerCode').value = '生成中...';
+  $('answerInput').value = '';
+  $('offerModal').classList.remove('hidden');
 
-  if (type === 'reject') {
-    toast(`设备「${fromName}」拒绝了传输`);
-    log(`设备「${fromName}」拒绝了传输：${payload.reason || ''}`);
-    const entry = S.peers.get(from);
-    if (entry) {
+  try {
+    const pc = new RTCPeerConnection({ iceServers: [] });
+    const candidates = [];
+    pc.onicecandidate = e => { if (e.candidate) candidates.push(e.candidate.toJSON()); };
+
+    const dc = pc.createDataChannel('file', { ordered: true });
+    const peerId = 'pending-' + Math.random().toString(36).slice(2, 10);
+
+    const entry = {
+      pc, dc, state: 'pairing', isSender: true, name: null,
+      sendQueue: [], currentFile: null, currentFileOffset: 0, sending: false,
+      recvMeta: null, recvBytes: 0, recvChunks: [], recvWritable: null, transferPercent: 0
+    };
+    peers.set(peerId, entry);
+    pendingOfferPeerId = peerId;
+
+    setupPC(pc, peerId);
+    setupDC(dc, peerId);
+
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    await waitIce(pc, ICE_TIMEOUT);
+
+    const code = await encodeSignal({
+      sdp: pc.localDescription,
+      candidates,
+      name: myName
+    });
+    $('offerCode').value = code;
+    log(`配对码已生成（${code.length} 字符）`);
+  } catch (e) {
+    $('offerCode').value = '生成失败：' + e.message;
+    log('生成配对码失败：' + e.message);
+  }
+}
+
+function closeOfferModal() {
+  $('offerModal').classList.add('hidden');
+  // 清理未完成的配对
+  if (pendingOfferPeerId && peers.has(pendingOfferPeerId)) {
+    const entry = peers.get(pendingOfferPeerId);
+    if (entry.state === 'pairing') {
       try { entry.pc.close(); } catch (e) {}
-      S.peers.delete(from);
+      peers.delete(pendingOfferPeerId);
+      pendingOfferPeerId = null;
+      log('已取消配对请求');
     }
-    render();
+  }
+}
+
+/* ---------- 接受配对 ---------- */
+async function acceptPairing() {
+  const code = $('offerInput').value.trim();
+  if (!code) { toast('请先粘贴配对码'); return; }
+
+  let payload;
+  try {
+    payload = await decodeSignal(code);
+  } catch (e) {
+    toast('配对码无效：' + e.message);
     return;
   }
-}
 
-async function flushCandidates(fromId, pc) {
-  const list = pendingCandidates.get(fromId);
-  if (!list) return;
-  pendingCandidates.delete(fromId);
-  for (const c of list) {
-    try { await pc.addIceCandidate(c); } catch (e) {}
+  const confirmed = await showConfirm(
+    '配对请求',
+    `设备「${payload.name || '未知设备'}」想要与您配对，接受后即可互相发送文件。`
+  );
+  if (!confirmed) { closeInputModal(); return; }
+
+  closeInputModal();
+
+  try {
+    const pc = new RTCPeerConnection({ iceServers: [] });
+    const candidates = [];
+    pc.onicecandidate = e => { if (e.candidate) candidates.push(e.candidate.toJSON()); };
+
+    const peerId = 'pending-' + Math.random().toString(36).slice(2, 10);
+    const entry = {
+      pc, dc: null, state: 'pairing', isSender: false, name: payload.name,
+      sendQueue: [], currentFile: null, currentFileOffset: 0, sending: false,
+      recvMeta: null, recvBytes: 0, recvChunks: [], recvWritable: null, transferPercent: 0
+    };
+    peers.set(peerId, entry);
+    setupPC(pc, peerId);
+
+    pc.ondatachannel = e => {
+      entry.dc = e.channel;
+      setupDC(e.channel, peerId);
+    };
+
+    await pc.setRemoteDescription(payload.sdp);
+    for (const c of payload.candidates || []) {
+      try { await pc.addIceCandidate(c); } catch (e) {}
+    }
+
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    await waitIce(pc, ICE_TIMEOUT);
+
+    const answerCode = await encodeSignal({
+      sdp: pc.localDescription,
+      candidates,
+      name: myName
+    });
+
+    $('answerCode').value = answerCode;
+    $('answerModal').classList.remove('hidden');
+    log(`应答码已生成（${answerCode.length} 字符），请发回给对方`);
+  } catch (e) {
+    toast('配对失败：' + e.message);
+    log('配对失败：' + e.message);
   }
 }
 
-/* ---------- Peer 管理 ---------- */
+function closeInputModal() { $('inputModal').classList.add('hidden'); }
+function closeAnswerModal() { $('answerModal').classList.add('hidden'); }
 
-function getPeer(peerId) {
-  if (S.peers.has(peerId)) return S.peers.get(peerId);
-  const pc = new RTCPeerConnection({ iceServers: [] });
-  const entry = {
-    pc,
-    dc: null,
-    state: 'new',
-    isSender: false,
-    pendingFiles: null,
-    // 发送
-    sendQueue: [],
-    currentFile: null,
-    currentFileOffset: 0,
-    sending: false,
-    // 接收
-    recvMeta: null,
-    recvWritable: null,
-    recvBytes: 0,
-    recvChunks: [],
-    dirHandle: null,
-    // 进度
-    transferLabel: '',
-    transferPercent: 0,
-  };
-  S.peers.set(peerId, entry);
+/* ---------- 完成配对 ---------- */
+async function completePairing() {
+  const code = $('answerInput').value.trim();
+  if (!code) { toast('请先粘贴应答码'); return; }
+  if (!pendingOfferPeerId || !peers.has(pendingOfferPeerId)) {
+    toast('没有等待中的配对请求');
+    return;
+  }
 
-  pc.onicecandidate = e => {
-    if (e.candidate) signal(peerId, 'ice', e.candidate);
-  };
+  let payload;
+  try {
+    payload = await decodeSignal(code);
+  } catch (e) {
+    toast('应答码无效：' + e.message);
+    return;
+  }
 
+  const entry = peers.get(pendingOfferPeerId);
+  try {
+    await entry.pc.setRemoteDescription(payload.sdp);
+    for (const c of payload.candidates || []) {
+      try { await entry.pc.addIceCandidate(c); } catch (e) {}
+    }
+    entry.name = payload.name || '对方设备';
+    log('已完成配对，等待数据通道建立...');
+    $('offerModal').classList.add('hidden');
+  } catch (e) {
+    toast('完成配对失败：' + e.message);
+    log('完成配对失败：' + e.message);
+  }
+}
+
+/* ---------- Peer / DataChannel ---------- */
+function setupPC(pc, peerId) {
   pc.onconnectionstatechange = () => {
+    const entry = peers.get(peerId);
+    if (!entry) return;
     entry.state = pc.connectionState;
     if (pc.connectionState === 'connected') {
-      S.hasConnected = true;
-      clearJoinTimer();
+      log(`与 ${entry.name || '对方'} 连接成功`);
+    } else if (['failed','disconnected','closed'].includes(pc.connectionState)) {
+      log(`与 ${entry.name || '对方'} 连接断开`);
     }
     render();
   };
-
-  pc.ondatachannel = e => {
-    entry.dc = e.channel;
-    setupDC(entry, peerId);
-  };
-
-  return entry;
 }
 
-function setupDC(entry, peerId) {
-  const dc = entry.dc;
+function setupDC(dc, peerId) {
   dc.binaryType = 'arraybuffer';
   dc.bufferedAmountLowThreshold = BUFFER_LOW;
 
   dc.onopen = () => {
+    const entry = peers.get(peerId);
+    if (!entry) return;
     entry.state = 'open';
+    try { dc.send(JSON.stringify({ type: 'hello', name: myName })); } catch (e) {}
+    log('数据通道已打开');
+    if (pendingOfferPeerId === peerId) pendingOfferPeerId = null;
     render();
-    if (entry.isSender && entry.pendingFiles) {
+    if (entry.pendingFiles) {
       const files = entry.pendingFiles;
       entry.pendingFiles = null;
       startSending(entry, peerId, files);
     }
   };
 
-  dc.onclose = () => { entry.state = 'closed'; render(); };
+  dc.onclose = () => {
+    const entry = peers.get(peerId);
+    if (entry) { entry.state = 'closed'; render(); }
+  };
 
   dc.onbufferedamountlow = () => {
-    if (entry.sending) pumpSend(entry, peerId);
+    const entry = peers.get(peerId);
+    if (entry && entry.sending) pumpSend(entry, peerId);
   };
 
-  dc.onmessage = e => handleIncoming(entry, peerId, e.data);
+  dc.onmessage = e => handleMessage(peerId, e.data);
 }
 
-/* ---------- 发起连接并发送 ---------- */
+/* ---------- 消息处理 ---------- */
+async function handleMessage(peerId, data) {
+  const entry = peers.get(peerId);
+  if (!entry) return;
 
-async function connectAndSend(peerId, files) {
-  const entry = getPeer(peerId);
-  entry.isSender = true;
-  entry.pendingFiles = files;
-
-  const dc = entry.pc.createDataChannel('file', { ordered: true });
-  entry.dc = dc;
-  setupDC(entry, peerId);
-
-  try {
-    const offer = await entry.pc.createOffer();
-    await entry.pc.setLocalDescription(offer);
-    await signal(peerId, 'offer', {
-      sdp: entry.pc.localDescription,
-      files: files.map(f => ({ name: f.name, size: f.size, type: f.type }))
-    });
-    log(`已向设备发送传输请求（${files.length} 个文件）`);
-  } catch (e) {
-    log('创建 offer 失败：' + e.message);
-  }
-  render();
-}
-
-/* ---------- 发送（背压分块） ---------- */
-
-function startSending(entry, peerId, files) {
-  entry.sendQueue = files.slice();
-  entry.sending = true;
-  entry.transferLabel = '发送';
-  nextFile(entry, peerId);
-}
-
-function nextFile(entry, peerId) {
-  entry.currentFile = null;
-  entry.currentFileOffset = 0;
-  entry.transferPercent = 0;
-
-  if (!entry.sending || entry.sendQueue.length === 0) {
-    entry.sending = false;
-    entry.transferLabel = '';
-    render();
-    return;
-  }
-
-  entry.currentFile = entry.sendQueue.shift();
-  log(`开始发送：${entry.currentFile.name}（${fmt(entry.currentFile.size)}）`);
-  sendMeta(entry, entry.currentFile);
-  pumpSend(entry, peerId);
-  render();
-}
-
-function sendMeta(entry, file) {
-  const meta = { type: 'meta', name: file.name, size: file.size, mime: file.type || 'application/octet-stream' };
-  const bytes = new TextEncoder().encode(JSON.stringify(meta));
-  const buf = new Uint8Array(4 + bytes.length);
-  new DataView(buf.buffer).setUint32(0, bytes.length);
-  buf.set(bytes, 4);
-  try { entry.dc.send(buf.buffer); } catch (e) { log('发送元数据失败：' + e.message); }
-}
-
-function pumpSend(entry, peerId) {
-  if (!entry.sending || !entry.currentFile || !entry.dc) return;
-  if (entry.dc.readyState !== 'open') return;
-  if (entry.dc.bufferedAmount > BUFFER_HIGH) return; // 等 bufferedamountlow 事件
-
-  if (entry.currentFileOffset >= entry.currentFile.size) {
-    try { entry.dc.send(new ArrayBuffer(0)); } catch (e) {}
-    log(`文件发送完成：${entry.currentFile.name}`);
-    nextFile(entry, peerId);
-    return;
-  }
-
-  const end = Math.min(entry.currentFileOffset + CHUNK_SIZE, entry.currentFile.size);
-  const slice = entry.currentFile.slice(entry.currentFileOffset, end);
-  const reader = new FileReader();
-  reader.onload = () => {
-    if (!entry.sending) return;
+  if (typeof data === 'string') {
     try {
-      entry.dc.send(reader.result);
-    } catch (e) {
-      log('发送数据块失败：' + e.message);
-      return;
-    }
-    entry.currentFileOffset = end;
-    entry.transferPercent = entry.currentFile.size > 0
-      ? entry.currentFileOffset / entry.currentFile.size * 100 : 0;
-    render();
-    pumpSend(entry, peerId);
-  };
-  reader.readAsArrayBuffer(slice);
-}
-
-/* ---------- 接收 ---------- */
-
-async function handleIncoming(entry, peerId, data) {
-  let buf;
-  if (data instanceof ArrayBuffer) buf = data;
-  else if (data instanceof Blob) buf = await data.arrayBuffer();
-  else if (typeof data === 'string') {
-    try {
-      const meta = JSON.parse(data);
-      if (meta.type === 'meta') await handleMeta(entry, meta);
+      const msg = JSON.parse(data);
+      if (msg.type === 'hello') {
+        entry.name = msg.name;
+        log(`对端设备名：${msg.name}`);
+        render();
+      }
     } catch (e) {}
     return;
-  } else return;
+  }
+
+  const buf = data instanceof ArrayBuffer ? data : await data.arrayBuffer();
 
   if (buf.byteLength === 0) {
     await finishReceive(entry);
     return;
   }
 
-  // 检测元数据包
   if (!entry.recvMeta && buf.byteLength >= 4) {
     const metaLen = new DataView(buf).getUint32(0);
     if (metaLen > 0 && metaLen < buf.byteLength) {
@@ -607,41 +502,86 @@ async function handleIncoming(entry, peerId, data) {
   if (entry.recvMeta) await handleChunk(entry, buf);
 }
 
-async function handleMeta(entry, meta) {
-  if (entry.recvWritable) {
-    try { await entry.recvWritable.close(); } catch (e) {}
-    entry.recvWritable = null;
+/* ---------- 发送 ---------- */
+function startSending(entry, peerId, files) {
+  if (!entry.dc || entry.dc.readyState !== 'open') {
+    entry.pendingFiles = files;
+    return;
   }
+  entry.sendQueue = files.slice();
+  entry.sending = true;
+  nextFile(entry, peerId);
+  render();
+}
+
+function nextFile(entry, peerId) {
+  entry.currentFile = null;
+  entry.currentFileOffset = 0;
+  if (!entry.sending || entry.sendQueue.length === 0) {
+    entry.sending = false;
+    entry.transferPercent = 0;
+    render();
+    return;
+  }
+  entry.currentFile = entry.sendQueue.shift();
+  log(`开始发送：${entry.currentFile.name}（${fmt(entry.currentFile.size)}）`);
+  sendMeta(entry, entry.currentFile);
+  pumpSend(entry, peerId);
+  render();
+}
+
+function sendMeta(entry, file) {
+  const meta = { type: 'meta', name: file.name, size: file.size, mime: file.type || 'application/octet-stream' };
+  const mb = new TextEncoder().encode(JSON.stringify(meta));
+  const buf = new Uint8Array(4 + mb.length);
+  new DataView(buf.buffer).setUint32(0, mb.length);
+  buf.set(mb, 4);
+  try { entry.dc.send(buf.buffer); } catch (e) { log('发送元数据失败：' + e.message); }
+}
+
+function pumpSend(entry, peerId) {
+  if (!entry.sending || !entry.currentFile || !entry.dc) return;
+  if (entry.dc.readyState !== 'open') return;
+  if (entry.dc.bufferedAmount > BUFFER_HIGH) return;
+
+  if (entry.currentFileOffset >= entry.currentFile.size) {
+    try { entry.dc.send(new ArrayBuffer(0)); } catch (e) {}
+    log(`文件发送完成：${entry.currentFile.name}`);
+    nextFile(entry, peerId);
+    return;
+  }
+
+  const end = Math.min(entry.currentFileOffset + CHUNK_SIZE, entry.currentFile.size);
+  const slice = entry.currentFile.slice(entry.currentFileOffset, end);
+  const reader = new FileReader();
+  reader.onload = () => {
+    if (!entry.sending || !entry.dc) return;
+    try { entry.dc.send(reader.result); }
+    catch (e) { log('发送数据块失败：' + e.message); return; }
+    entry.currentFileOffset = end;
+    entry.transferPercent = entry.currentFile.size > 0
+      ? entry.currentFileOffset / entry.currentFile.size * 100 : 0;
+    render();
+    pumpSend(entry, peerId);
+  };
+  reader.readAsArrayBuffer(slice);
+}
+
+/* ---------- 接收 ---------- */
+async function handleMeta(entry, meta) {
   entry.recvMeta = meta;
   entry.recvBytes = 0;
   entry.recvChunks = [];
-  entry.transferLabel = '接收';
+  entry.recvWritable = null;
   entry.transferPercent = 0;
-
-  if (entry.dirHandle) {
-    try {
-      const fh = await entry.dirHandle.getFileHandle(meta.name, { create: true });
-      entry.recvWritable = await fh.createWritable();
-      log(`开始接收（流式写盘）：${meta.name}`);
-    } catch (e) {
-      log('创建磁盘文件失败：' + e.message);
-      entry.recvWritable = null;
-    }
-  } else {
-    log(`开始接收（内存拼接）：${meta.name}`);
-  }
+  log(`开始接收：${meta.name}（${fmt(meta.size)}）`);
   render();
 }
 
 async function handleChunk(entry, buf) {
   if (!entry.recvMeta) return;
   const u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
-
-  if (entry.recvWritable) {
-    try { await entry.recvWritable.write(u8); } catch (e) { log('写入磁盘失败：' + e.message); }
-  } else {
-    entry.recvChunks.push(u8.slice(0));
-  }
+  entry.recvChunks.push(u8.slice(0));
   entry.recvBytes += u8.byteLength;
   entry.transferPercent = entry.recvMeta.size > 0
     ? entry.recvBytes / entry.recvMeta.size * 100 : 0;
@@ -651,203 +591,137 @@ async function handleChunk(entry, buf) {
 async function finishReceive(entry) {
   if (!entry.recvMeta) return;
   const meta = entry.recvMeta;
-
-  if (entry.recvWritable) {
-    try { await entry.recvWritable.close(); } catch (e) {}
-    entry.recvWritable = null;
-    log(`接收完成（已写入磁盘）：${meta.name}`);
-  } else if (entry.recvChunks.length > 0) {
+  try {
     const blob = new Blob(entry.recvChunks, { type: meta.mime });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url; a.download = meta.name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
-    log(`接收完成（已触发下载）：${meta.name}`);
+    log(`接收完成：${meta.name}（${fmt(meta.size)}）`);
+    toast(`已接收：${meta.name}`);
+  } catch (e) {
+    log('保存文件失败：' + e.message);
   }
-
   entry.recvMeta = null;
   entry.recvBytes = 0;
   entry.recvChunks = [];
-  entry.transferLabel = '';
   entry.transferPercent = 0;
   render();
-  toast(`接收完成：${meta.name}`);
 }
 
 /* ---------- 设备点击 ---------- */
-
-async function onDeviceClick(peerId) {
-  const dev = S.devices.find(d => d.id === peerId);
-  if (!dev) return;
-  const entry = S.peers.get(peerId);
-
-  if (entry && entry.dc && entry.dc.readyState === 'open') {
-    // 已连接，直接选文件继续发送
-    pickFiles(files => {
-      entry.isSender = true;
-      startSending(entry, peerId, files);
-    });
-  } else if (entry && entry.state === 'connecting') {
-    toast('正在连接中，请稍候...');
-  } else {
-    // 新建连接
-    pickFiles(files => connectAndSend(peerId, files));
+function onDeviceClick(peerId) {
+  const entry = peers.get(peerId);
+  if (!entry || !entry.dc || entry.dc.readyState !== 'open') {
+    toast('设备未连接');
+    return;
   }
-}
-
-function pickFiles(cb) {
+  if (entry.sending) { toast('正在发送中'); return; }
   const input = document.createElement('input');
   input.type = 'file';
   input.multiple = true;
   input.onchange = () => {
-    if (input.files.length > 0) cb(Array.from(input.files));
+    if (input.files.length > 0) {
+      entry.isSender = true;
+      startSending(entry, peerId, Array.from(input.files));
+    }
   };
   input.click();
 }
 
 /* ---------- 渲染 ---------- */
-
 function render() {
   const list = $('deviceList');
-
-  if (S.devices.length === 0) {
-    list.innerHTML = '<div class="empty">暂无其他设备在线<br><span style="font-size:11px;">让其他设备打开同一地址并点击「加入局域网」</span></div>';
+  const openPeers = [...peers.entries()].filter(([, e]) => e.dc && e.dc.readyState === 'open');
+  if (openPeers.length === 0) {
+    list.innerHTML = '<div class="empty">暂无设备<br>点击下方「添加设备」开始配对</div>';
   } else {
-    let html = '';
-    for (const d of S.devices) {
-      const entry = S.peers.get(d.id);
-      let statusText = '在线', statusClass = 'online', extra = '';
-
-      if (entry) {
-        if (entry.sending || entry.recvMeta) {
-          statusText = `${entry.transferLabel} ${entry.transferPercent.toFixed(0)}%`;
-          statusClass = 'transferring';
-          extra = `<div class="device-progress"><div class="bar" style="width:${entry.transferPercent}%"></div></div>`;
-        } else if (entry.state === 'open' || entry.dc?.readyState === 'open') {
-          statusText = '已连接';
-          statusClass = 'transferring';
-        } else if (entry.state === 'connecting' || entry.state === 'new') {
-          statusText = '连接中';
-          statusClass = 'connecting';
-        } else if (['failed', 'disconnected', 'closed'].includes(entry.state)) {
-          statusText = '已断开';
-          statusClass = '';
-        }
-      }
-
-      const icon = /Android|iPhone|iPad/.test(d.name) ? '📱' : '💻';
-      html += `
-        <div class="device-item ${statusClass === 'online' ? '' : (statusClass === 'connecting' ? 'connecting' : 'connected')}" data-id="${d.id}">
-          <div class="device-icon">${icon}</div>
-          <div class="device-info">
-            <div class="device-name">${escapeHtml(d.name)}</div>
-            <div class="device-meta">${d.ip || '局域网'} · 点击发送文件</div>
-          </div>
-          <div class="device-status ${statusClass}">${statusText}</div>
-          ${extra}
-        </div>`;
-    }
-    list.innerHTML = html;
+    list.innerHTML = openPeers.map(([id, e]) => {
+      const name = e.name || '对方设备';
+      const status = e.sending
+        ? `发送 ${e.transferPercent.toFixed(0)}%`
+        : (e.recvMeta ? `接收 ${e.transferPercent.toFixed(0)}%` : '已连接');
+      return `<div class="device-item" onclick="onDeviceClick('${id}')">
+        <div class="device-icon">📱</div>
+        <div class="device-info">
+          <div class="device-name">${escapeHtml(name)}</div>
+          <div class="device-meta">点击选择文件发送</div>
+        </div>
+        <div class="device-status">${status}</div>
+      </div>`;
+    }).join('');
   }
 
-  // 绑定点击
-  list.querySelectorAll('.device-item').forEach(el => {
-    el.onclick = () => onDeviceClick(el.dataset.id);
-  });
+  $('connCount').textContent = openPeers.length + ' 个连接';
 
-  // 传输面板
   const tl = $('transferList');
-  const active = [...S.peers.entries()].filter(([, e]) => e.sending || e.recvMeta);
+  const active = [...peers.entries()].filter(([, e]) => e.sending || e.recvMeta);
   if (active.length === 0) {
-    tl.innerHTML = '<div class="empty">点击上方设备即可发送文件</div>';
+    tl.innerHTML = '<div class="empty">等待传输</div>';
   } else {
     tl.innerHTML = active.map(([id, e]) => {
-      const dev = S.devices.find(d => d.id === id);
-      const name = dev ? dev.name : id.slice(0, 8);
+      const name = e.name || '设备';
       const fileName = e.currentFile ? e.currentFile.name : (e.recvMeta ? e.recvMeta.name : '');
-      return `
-        <div style="margin-bottom:10px;">
-          <div class="row" style="justify-content:space-between;font-size:13px;">
-            <span>${e.transferLabel} → ${escapeHtml(name)}</span>
-            <span class="muted">${fileName}</span>
-          </div>
-          <div class="progress-bar"><div class="progress-fill" style="width:${e.transferPercent}%"></div></div>
-        </div>`;
+      const label = e.sending ? '发送' : '接收';
+      const sizeInfo = e.sending && e.currentFile
+        ? `${fmt(e.currentFileOffset)} / ${fmt(e.currentFile.size)}`
+        : (e.recvMeta ? `${fmt(e.recvBytes)} / ${fmt(e.recvMeta.size)}` : '');
+      return `<div style="margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;font-size:13px;gap:8px">
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${label} → ${escapeHtml(name)}：${escapeHtml(fileName)}</span>
+          <span class="muted" style="flex-shrink:0">${sizeInfo}</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${e.transferPercent}%"></div></div>
+      </div>`;
     }).join('');
   }
 }
 
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-
 /* ---------- 确认弹窗 ---------- */
-
+let confirmResolver = null;
 function showConfirm(title, message) {
   return new Promise(resolve => {
     $('confirmTitle').textContent = title;
     $('confirmMessage').textContent = message;
     $('confirmModal').classList.remove('hidden');
-
-    const cleanup = result => {
-      $('confirmModal').classList.add('hidden');
-      $('confirmAccept').onclick = null;
-      $('confirmReject').onclick = null;
-      resolve(result);
-    };
-
-    $('confirmAccept').onclick = () => cleanup(true);
-    $('confirmReject').onclick = () => cleanup(false);
+    confirmResolver = resolve;
   });
 }
+function confirmAccept() {
+  $('confirmModal').classList.add('hidden');
+  if (confirmResolver) { confirmResolver(true); confirmResolver = null; }
+}
+function confirmReject() {
+  $('confirmModal').classList.add('hidden');
+  if (confirmResolver) { confirmResolver(false); confirmResolver = null; }
+}
 
-/* ---------- 后台保持 / 离开保护 ---------- */
+/* ---------- 事件绑定 ---------- */
+$('btnAddDevice').onclick = createPairingOffer;
+$('btnInputCode').onclick = () => {
+  $('offerInput').value = '';
+  $('inputModal').classList.remove('hidden');
+};
 
+/* ---------- 后台保持提示 ---------- */
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') {
-    log('页面进入后台');
+    log('页面进入后台，传输可能继续');
   } else {
     log('页面回到前台');
-    // 检查连接状态
-    if (S.joined && S.peers.size > 0) {
-      let anyOpen = false;
-      for (const [, e] of S.peers) {
-        if (e.dc && e.dc.readyState === 'open') anyOpen = true;
-      }
-      if (!anyOpen) log('提示：所有连接已断开，可能需要重新连接');
-    }
+    const open = [...peers.values()].filter(e => e.dc && e.dc.readyState === 'open').length;
+    if (open === 0 && peers.size > 0) log('提示：所有连接已断开');
   }
 });
-
 window.addEventListener('beforeunload', e => {
-  let transferring = false;
-  for (const [, entry] of S.peers) {
-    if (entry.sending || entry.recvMeta) transferring = true;
-  }
-  if (transferring) { e.preventDefault(); e.returnValue = ''; return ''; }
+  const busy = [...peers.values()].some(e => e.sending || e.recvMeta);
+  if (busy) { e.preventDefault(); e.returnValue = ''; return ''; }
 });
 
-window.addEventListener('pagehide', () => {
-  if (S.joined) {
-    try {
-      fetch('/leave', {
-        method: 'POST',
-        keepalive: true,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: S.myId })
-      });
-    } catch (e) {}
-  }
-});
-
-/* ---------- 绑定 ---------- */
-
-$('deviceName').value = guessDeviceName();
-$('btnJoin').onclick = joinNetwork;
-$('btnLeave').onclick = () => leaveNetwork(false);
-
-log('就绪。点击「加入局域网」开始。');
+/* ---------- 启动 ---------- */
+log('就绪。点击「添加设备」生成配对码，或点击「输入配对码」接受对方邀请。');
+render();
 </script>
 </body>
 </html>
