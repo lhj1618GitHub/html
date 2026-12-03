@@ -89,8 +89,18 @@
   .theme-select { padding: 4px 8px; font-size: 13px; width: auto; }
   .hint { font-size: 12px; color: var(--meta); margin-top: 6px; line-height: 1.5; }
 
-  /* 下载确认面板 */
-  .dl-file { border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; background: var(--panel); }
+  /* Gitee Go 流水线 */
+  .flow-card { border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; margin-bottom: 10px; }
+  .flow-card .fhead { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; cursor: pointer; }
+  .flow-card .fname { font-size: 14px; font-weight: 600; }
+  .flow-card .fpath { font-size: 12px; color: var(--meta); word-break: break-all; }
+  .flow-card .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--meta); white-space: nowrap; }
+  .badge.on { color: var(--accent); border-color: currentColor; }
+  .flow-card .stages { font-size: 12px; color: var(--meta); margin-top: 8px; line-height: 1.7; }
+  .flow-card .actions { display: flex; gap: 6px; margin-top: 10px; }
+
+  /* 下载确认面板 */  .dl-file { border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; background: var(--panel); }
   .dl-file .dl-name { font-size: 14px; font-weight: 600; word-break: break-all; margin-bottom: 8px; }
   .dl-file .dl-row { display: flex; gap: 10px; font-size: 12px; line-height: 1.9; color: var(--meta); }
   .dl-file .dl-row .k { flex: 0 0 40px; }
@@ -167,6 +177,7 @@
   <h1 id="title">Gitee 仓库管理</h1>
   <button id="btnBack" style="display:none" title="返回仓库列表">← 列表</button>
   <button id="btnReleases" style="display:none" title="查看所有发布">Releases</button>
+  <button id="btnFlow" style="display:none" title="Gitee Go 流水线">流水线</button>
   <select id="themeSelect" class="theme-select" title="外观">
     <option value="auto">跟随系统</option>
     <option value="light">浅色</option>
@@ -331,6 +342,7 @@
   function setHeaderMode(mode) {
     $('#btnBack').style.display = mode === 'repo' ? '' : 'none';
     $('#btnReleases').style.display = mode === 'repo' ? '' : 'none';
+    $('#btnFlow').style.display = mode === 'repo' ? '' : 'none';
     $('#btnLogout').style.display = mode === 'repoList' ? '' : 'none';
   }
 
@@ -1297,6 +1309,241 @@
     toast('已在新标签打开下载链接');
   }
 
+  // ============ Gitee Go 流水线 ============
+  // 流水线定义存放在仓库 .workflow/*.yml，可完整读写；运行、日志无公开 API，走 Gitee Go 页面
+  function pipelineSlug(name) {
+    return String(name || '').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'pipeline';
+  }
+
+  function parsePipelineYaml(text) {
+    const info = { name: '', displayName: '', trigger: '', stages: [] };
+    let inStages = false, cur = null, stageIndent = null;
+    for (const raw of String(text || '').split('\n')) {
+      const line = raw.replace(/\t/g, '  ');
+      const t = line.trim();
+      if (!t || t.startsWith('#')) continue;
+      const ind = line.length - line.replace(/^\s+/, '').length;
+      const val = (key) => t.replace(new RegExp('^' + key + ':\\s*'), '').replace(/^['"]|['"]$/g, '').trim();
+      if (ind === 0 && /^name:/.test(t)) { info.name = val('name'); continue; }
+      if (ind <= 2 && /^displayName:/.test(t)) { info.displayName = val('displayName'); continue; }
+      if (!inStages && ind <= 2 && /^trigger:/.test(t)) { info.trigger = val('trigger'); continue; }
+      if (/^stages:/.test(t)) { inStages = true; continue; }
+      if (!inStages) continue;
+      if (/^-\s+name:/.test(t)) {
+        // 只有与首个阶段同级的「- name:」才是阶段；artifacts 里的同名键缩进更深，需排除
+        if (stageIndent === null) stageIndent = ind;
+        if (ind !== stageIndent) continue;
+        cur = { name: t.replace(/^-\s+name:\s*/, ''), displayName: '', steps: [] };
+        info.stages.push(cur);
+        continue;
+      }
+      if (cur && !cur.displayName && /^displayName:/.test(t)) { cur.displayName = val('displayName'); continue; }
+      if (cur && /^-\s+step:/.test(t)) { cur.steps.push(t.replace(/^-\s+step:\s*/, '')); continue; }
+    }
+    return info;
+  }
+
+  const PIPELINE_TEMPLATES = {
+    maven: (displayName, slug) => `version: '1.0'
+name: ${slug}
+displayName: ${displayName}
+triggers:
+  trigger: auto
+  push:
+    branches:
+      prefix:
+        - ''
+stages:
+  - name: build
+    displayName: 编译
+    strategy: naturally
+    trigger: auto
+    steps:
+      - step: build@maven
+        name: build_maven
+        displayName: Maven 构建
+        jdkVersion: '8'
+        mavenVersion: 3.3.9
+        commands:
+          - mvn clean package -Dmaven.test.skip=true -U -B
+        artifacts:
+          - name: BUILD_ARTIFACT
+            path:
+              - ./target
+`,
+    node: (displayName, slug) => `version: '1.0'
+name: ${slug}
+displayName: ${displayName}
+triggers:
+  trigger: auto
+  push:
+    branches:
+      prefix:
+        - ''
+stages:
+  - name: build
+    displayName: 构建
+    strategy: naturally
+    trigger: auto
+    steps:
+      - step: build@nodejs
+        name: build_node
+        displayName: Node 构建
+        nodeVersion: 18
+        commands:
+          - npm install
+          - npm run build
+        artifacts:
+          - name: BUILD_ARTIFACT
+            path:
+              - ./dist
+`
+  };
+
+  function flowCard(file, onDone) {
+    const titleEl = el('span', { class: 'fname' }, file.name.replace(/\.ya?ml$/i, ''));
+    const head = el('div', { class: 'fhead' }, titleEl, el('span', { class: 'fpath' }, file.path));
+    const badges = el('div', { class: 'badges' });
+    const stages = el('div', { class: 'stages' }, '正在解析…');
+    const card = el('div', { class: 'flow-card' },
+      head, badges, stages,
+      el('div', { class: 'actions' },
+        el('button', { class: 'ghost', onclick: () => showPipelineForm(file, onDone) }, '编辑'),
+        el('button', { class: 'ghost danger', onclick: async () => {
+            if (!confirm('删除流水线 ' + file.name + '？删除后 Gitee Go 中该流水线随之失效。')) return;
+            try {
+              await deleteFile(file.path, file.sha, `ci: remove ${file.path}`);
+              toast('已删除'); onDone();
+            } catch (e) { toast(e.message); }
+          } }, '删除')
+      )
+    );
+    head.addEventListener('click', () => showPipelineForm(file, onDone));
+
+    (async () => {
+      try {
+        const data = await api(contentsUrl(file.path));
+        const info = parsePipelineYaml(b64Decode((data.content || '').replace(/\s/g, '')));
+        if (info.displayName) titleEl.textContent = info.displayName;
+        badges.append(
+          el('span', { class: 'badge on' }, info.trigger === 'manual' ? '手动触发' : '自动触发'),
+          el('span', { class: 'badge' }, info.stages.length + ' 阶段'),
+          el('span', { class: 'badge' }, info.stages.reduce((n, s) => n + s.steps.length, 0) + ' 步骤')
+        );
+        stages.textContent = info.stages.length
+          ? info.stages.map((s, i) => (i + 1) + '. ' + (s.displayName || s.name)).join('  →  ')
+          : '未识别到 stages，点击「编辑」检查 YAML';
+      } catch (e) {
+        stages.textContent = '解析失败：' + e.message;
+      }
+    })();
+    return card;
+  }
+
+  async function showGiteeGo() {
+    if (!state.repo) return;
+    const { owner, name } = state.repo;
+    const m = showModal({
+      title: 'Gitee Go · 流水线',
+      wide: true,
+      headerButtons: [
+        { label: '＋ 新建', class: 'primary', title: '新建流水线', onClick: () => showPipelineForm(null, reload) },
+        { label: '打开 Gitee Go', title: '在 Gitee Go 中运行、查看构建记录与日志', onClick: () => openExternalUrl(`https://gitee.com/${owner}/${name}/gitee_go`) }
+      ],
+      build: (body) => body.append(el('div', { class: 'empty' }, '正在读取 .workflow …'))
+    });
+
+    async function reload() {
+      let items = [], err = '';
+      try {
+        const list = await api(contentsUrl('.workflow'));
+        items = (Array.isArray(list) ? list : []).filter(f => f.type === 'file' && /\.ya?ml$/i.test(f.name));
+      } catch (e) {
+        if (e.status !== 404) err = e.message;
+      }
+      m.body.innerHTML = '';
+      m.body.append(el('div', { class: 'hint', style: 'margin:0 0 12px;' },
+        '流水线定义保存在仓库 .workflow/ 目录，触发后由 Gitee Go 执行；运行记录、日志与手动触发请在 Gitee Go 页面操作。'));
+      if (err) { m.body.append(el('div', { class: 'empty' }, '读取失败：' + err)); return; }
+      if (!items.length) {
+        m.body.append(el('div', { class: 'empty' }, '还没有流水线', el('br'), '点击右上角「＋ 新建」，从模板生成第一个 .workflow/*.yml'));
+        return;
+      }
+      for (const f of items) m.body.append(flowCard(f, reload));
+    }
+
+    reload();
+  }
+
+  async function showPipelineForm(file, onDone) {
+    const isNew = !file;
+    let sha = file ? file.sha : '';
+    let content = '';
+    if (!isNew) {
+      try {
+        const data = await api(contentsUrl(file.path));
+        sha = data.sha || sha;
+        content = b64Decode((data.content || '').replace(/\s/g, ''));
+      } catch (e) { return toast(e.message); }
+    }
+
+    const nameInput = el('input', { type: 'text', value: isNew ? 'pipeline-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '.yml' : file.name });
+    const displayInput = el('input', { type: 'text', placeholder: '如：编译并发布' });
+    const tplSelect = el('select', {}, el('option', { value: 'maven' }, 'Maven 构建（Java）'), el('option', { value: 'node' }, 'Node 构建（前端）'));
+    const ta = el('textarea', { style: 'min-height:50vh; font-size:12.5px; font-family: "SF Mono", Consolas, monospace;' });
+    ta.value = content;
+
+    let touched = !isNew;
+    const gen = () => {
+      const fname = nameInput.value.trim() || 'pipeline.yml';
+      const slug = pipelineSlug(fname.replace(/\.ya?ml$/i, ''));
+      ta.value = PIPELINE_TEMPLATES[tplSelect.value](displayInput.value.trim() || slug, slug);
+    };
+    if (isNew) {
+      gen();
+      tplSelect.addEventListener('change', gen);
+      nameInput.addEventListener('input', () => { if (!touched) gen(); });
+      displayInput.addEventListener('input', () => { if (!touched) gen(); });
+      ta.addEventListener('input', () => { touched = true; });
+    }
+
+    showModal({
+      title: isNew ? '新建流水线' : '编辑 · ' + file.name,
+      wide: true,
+      build: (body) => {
+        if (isNew) body.append(el('label', {}, '模板'), tplSelect, el('label', {}, '文件名'), nameInput);
+        body.append(
+          el('label', {}, '显示名称'), displayInput,
+          el('div', { class: 'hint' }, (isNew ? '将创建仓库文件 .workflow/<文件名>' : '保存到 ' + file.path) + '，Gitee Go 会自动识别 .workflow 下的 .yml / .yaml 流水线。'),
+          el('label', {}, 'YAML'), ta
+        );
+      },
+      buttons: [
+        { label: '取消', onClick: (close) => close() },
+        { label: isNew ? '创建' : '保存', class: 'primary', onClick: async (close) => {
+            const fname = nameInput.value.trim();
+            if (isNew) {
+              if (!fname) return toast('请输入文件名');
+              if (!/\.ya?ml$/i.test(fname)) return toast('文件名需以 .yml 或 .yaml 结尾');
+              if (/[\\/]/.test(fname)) return toast('文件名不能包含路径分隔符');
+            }
+            if (!ta.value.trim()) return toast('YAML 内容不能为空');
+            const path = isNew ? '.workflow/' + fname : file.path;
+            try {
+              if (isNew) await createFile(path, ta.value, `ci: add ${path}`);
+              else await updateFile(path, ta.value, sha, `ci: update ${path}`);
+              close(); toast(isNew ? '流水线已创建' : '已保存');
+              if (onDone) onDone();
+            } catch (e) {
+              if (isNew && e.status === 404) {
+                toast('创建失败：仓库缺少 .workflow 目录，请先在 Gitee 网页新建 .workflow/README.md 后再试');
+              } else toast(e.message);
+            }
+        } }
+      ]
+    });
+  }
+
   // ============ 启动 ============
   function initHeaderButtons() {
     $('#btnBack').addEventListener('click', () => {
@@ -1305,6 +1552,7 @@
       renderRepoList();
     });
     $('#btnReleases').addEventListener('click', () => { if (state.repo) showReleases(); else toast('请先进入一个仓库'); });
+    $('#btnFlow').addEventListener('click', () => { if (state.repo) showGiteeGo(); else toast('请先进入一个仓库'); });
     $('#btnLogout').addEventListener('click', () => {
       if (!confirm('退出登录？')) return;
       localStorage.removeItem('gitee_token');
