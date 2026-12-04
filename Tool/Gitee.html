@@ -431,6 +431,78 @@
     return result;
   }
 
+  // 仓库内链接在应用内打开：文件/目录走内部浏览，Releases 走内部面板，其余交给外部浏览器
+  function bindRepoLinks(container) {
+    container.addEventListener('click', (e) => {
+      const a = e.target && e.target.closest ? e.target.closest('a') : null;
+      if (!a || !container.contains(a)) return;
+      const href = a.getAttribute('href') || '';
+      if (!href) return;
+      e.preventDefault();
+      if (href.startsWith('#')) {
+        const id = href.slice(1);
+        const target = id ? container.querySelector('#' + CSS.escape(id)) : null;
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+      handleRepoLink(href, container);
+    });
+  }
+
+  function handleRepoLink(href, container) {
+    const closeOwn = () => { const ov = container.closest ? container.closest('.overlay') : null; if (ov) ov.remove(); };
+    if (/^(mailto:|tel:)/i.test(href)) { window.location.href = href; return; }
+    if (!state.repo) { openExternalUrl(href); return; }
+    let u;
+    try { u = new URL(href, location.href); } catch (_) { openExternalUrl(href); return; }
+    const { owner, name } = state.repo;
+    const prefix = `/${owner}/${name}/`.toLowerCase();
+    const pathname = u.pathname.toLowerCase();
+    if (u.hostname !== 'gitee.com' || !pathname.startsWith(prefix)) { openExternalUrl(href); return; }
+
+    const rest = decodeURIComponent(u.pathname.slice(prefix.length)).split('/').filter((x) => x !== '');
+    const kind = (rest[0] || '').toLowerCase();
+    const target = rest.slice(2).join('/');
+
+    if (kind === 'releases') { closeOwn(); openReleasesInternal(rest.slice(1).join('/')); return; }
+    if (kind === 'blob' || kind === 'tree' || kind === 'raw') {
+      if (!target) { closeOwn(); loadContents(''); return; }
+      openRepoPathInternal(target, kind, closeOwn);
+      return;
+    }
+    // 其他仓库页面（issues / pulls / wiki 等）仍按外部链接处理
+    openExternalUrl(href);
+  }
+
+  async function openRepoPathInternal(path, kind, closeOwn) {
+    try {
+      const data = await api(contentsUrl(path));
+      const isDir = Array.isArray(data);
+      closeOwn();
+      if (isDir) { loadContents(path); return; }
+      const fileName = path.split('/').pop();
+      if (kind === 'raw') { confirmDownload({ type: 'file', name: fileName, path, size: data.size }); return; }
+      previewFile({ type: 'file', name: fileName, path, size: data.size });
+    } catch (e) { toast('打开失败：' + e.message); }
+  }
+
+  // 内部 Releases：tag 链接直接打开对应发布详情，其余打开最新发布面板
+  async function openReleasesInternal(restPath) {
+    if (!state.repo) return;
+    const { owner, name } = state.repo;
+    const parts = String(restPath || '').split('/').filter(Boolean);
+    const tagFromLink = parts[0] === 'tag' ? parts.slice(1).join('/') : '';
+    if (tagFromLink) {
+      try {
+        const list = await api(tq(`/repos/${owner}/${name}/releases?per_page=100`));
+        const rel = (Array.isArray(list) ? list : []).find((r) => r.tag_name === tagFromLink);
+        if (rel) { showReleaseDetail(rel); return; }
+        toast('未找到发布 ' + tagFromLink + '，已打开 Releases 面板');
+      } catch (_) { /* 失败则退回默认面板 */ }
+    }
+    showReleases();
+  }
+
   function renderMarkdown(src, baseDir) {
     const codeBlocks = [];
     const inlineCodes = [];
@@ -594,6 +666,7 @@
       const box = el('div', { class: 'readme-box', style: 'margin-top:0;' });
       const baseDir = item.path.split('/').slice(0, -1).join('/');
       try { box.innerHTML = renderMarkdown(textContent, baseDir); } catch (_) { box.textContent = textContent; }
+      bindRepoLinks(box);
       container.append(box);
       return;
     }
@@ -889,7 +962,7 @@
       if (reqId !== contentsReqId) { placeholder.remove(); return; }
       const content = b64Decode(data.content || '');
       placeholder.classList.remove('readme-loading');
-      try { placeholder.innerHTML = renderMarkdown(content, state.path); }
+      try { placeholder.innerHTML = renderMarkdown(content, state.path); bindRepoLinks(placeholder); }
       catch (err) { placeholder.textContent = 'README 渲染失败'; placeholder.classList.add('readme-loading'); }
     } catch (e) { placeholder.remove(); }
   }
